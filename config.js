@@ -3,6 +3,7 @@ module.exports = {
   ADMIN_ID: parseInt(process.env.ADMIN_ID || '8722725645'),
   ADMIN_USERNAME: process.env.ADMIN_USERNAME || 'ZakPartner',
   AGENCE_ZAC_ID: parseInt(process.env.AGENCE_ZAC_ID || '-4370457594'),
+  FORUM_GROUP_ID: parseInt(process.env.FORUM_GROUP_ID || '0'),
   CELSIUS_PARTNER_PSEUDO: process.env.CELSIUS_PSEUDO || 'zakpartner',
   CELSIUS_PARTNER_EMAIL: process.env.CELSIUS_EMAIL || 'zakpartnerr@gmail.com',
   SEUIL_CPA: 70,
