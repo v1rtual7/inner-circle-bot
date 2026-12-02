@@ -40,20 +40,17 @@ function loadDB() {
 loadDB();
 
 // ========================================
-// AUTO-SETUP: Creer le groupe forum si besoin
+// AUTO-SETUP: Verifier le groupe forum
 // ========================================
 async function ensureForumGroup() {
   if (!config.FORUM_GROUP_ID) {
     console.log('[SETUP] Pas de FORUM_GROUP_ID configure.');
-    console.log('[SETUP] Cree un supergroupe avec les topics actives, ajoute le bot en admin,');
-    console.log('[SETUP] puis ajoute FORUM_GROUP_ID dans les variables Railway.');
     return false;
   }
   try {
     const chat = await bot.getChat(config.FORUM_GROUP_ID);
     if (!chat.is_forum) {
-      console.log('[SETUP] Le groupe ' + config.FORUM_GROUP_ID + ' n a pas les topics actives.');
-      console.log('[SETUP] Active les topics dans les parametres du groupe.');
+      console.log('[SETUP] Le groupe n a pas les topics actives.');
       return false;
     }
     console.log('[SETUP] Groupe forum OK : ' + chat.title);
@@ -65,7 +62,7 @@ async function ensureForumGroup() {
 }
 
 // ========================================
-// /start — Enregistrement en prive
+// /start
 // ========================================
 bot.onText(/\/start/, async (message) => {
   if (message.chat.type !== 'private') return;
@@ -83,7 +80,6 @@ bot.onText(/^IC-DEM-[A-Z0-9]{8}$/i, async (message) => {
   const firstName = message.from.first_name || username || 'Demarcheur';
   const key = message.text.trim().toUpperCase();
 
-  // Deja enregistre ?
   if (db.demarcheurs.has(key)) {
     const existing = db.demarcheurs.get(key);
     if (existing.tgId === userId) {
@@ -97,7 +93,6 @@ bot.onText(/^IC-DEM-[A-Z0-9]{8}$/i, async (message) => {
   bot.sendMessage(message.chat.id, 'Creation de ton espace en cours...');
 
   try {
-    // Creer le topic dans le groupe forum
     let topicId = null;
     if (config.FORUM_GROUP_ID) {
       try {
@@ -124,15 +119,10 @@ bot.onText(/^IC-DEM-[A-Z0-9]{8}$/i, async (message) => {
     db.demarcheurs.set(key, demarcheur);
     saveDB();
 
-    // Confirmer en prive
     bot.sendMessage(message.chat.id,
-      'Cle validee !\n\n' +
-      'Ton profil demarcheur est cree.\n' +
-      'Username : @' + (username || 'non renseigne') + '\n' +
-      'Cle : ' + key + '\n\n' +
-      'Ton espace demarcheur est pret dans le groupe Inner Circle.');
+      'Cle validee !\n\nTon profil demarcheur est cree.\nUsername : @' + (username || 'non renseigne') +
+      '\nCle : ' + key + '\n\nTon espace demarcheur est pret.');
 
-    // Envoyer le welcome dans le topic du groupe forum
     if (topicId && config.FORUM_GROUP_ID) {
       try {
         await bot.sendMessage(config.FORUM_GROUP_ID, msg.welcomeMessage(firstName), {
@@ -145,14 +135,12 @@ bot.onText(/^IC-DEM-[A-Z0-9]{8}$/i, async (message) => {
       }
     }
 
-    // Notifier admin
     bot.sendMessage(config.ADMIN_ID,
-      'Nouveau demarcheur enregistre\n\n' +
-      'Nom : ' + firstName + '\n' +
-      'Username : @' + (username || 'aucun') + '\n' +
-      'Cle : ' + key + '\n' +
-      'ID : ' + userId + '\n' +
-      'Topic : ' + (topicId || 'non cree'));
+      'Nouveau demarcheur\n\nNom : ' + firstName +
+      '\nUsername : @' + (username || 'aucun') +
+      '\nCle : ' + key +
+      '\nID : ' + userId +
+      '\nTopic : ' + (topicId || 'non cree'));
 
   } catch (err) {
     console.error('[ERREUR] Enregistrement:', err);
@@ -161,7 +149,7 @@ bot.onText(/^IC-DEM-[A-Z0-9]{8}$/i, async (message) => {
 });
 
 // ========================================
-// BOUTONS INLINE (callbacks)
+// BOUTONS INLINE
 // ========================================
 bot.on('callback_query', async (query) => {
   const chatId = query.message.chat.id;
@@ -191,19 +179,18 @@ bot.on('callback_query', async (query) => {
 });
 
 // ========================================
-// DETECTION DE CONTRAT (message dans un topic)
+// DETECTION CONTRAT
 // ========================================
 bot.on('message', async (message) => {
   if (message.chat.type === 'private') return;
   if (!message.text) return;
-  if (message.chat.id.toString() === config.AGENCE_ZAC_ID?.toString()) return;
+  if (config.AGENCE_ZAC_ID && message.chat.id.toString() === config.AGENCE_ZAC_ID.toString()) return;
 
   const chatId = message.chat.id;
   const threadId = message.message_thread_id;
   const text = message.text;
 
   if (text.includes('Influenceur') && text.includes('Telegram personnel') && text.includes('CPA')) {
-    // Trouver le demarcheur par son topicId
     let demoKey = null;
     let demo = null;
     for (const [k, d] of db.demarcheurs) {
@@ -217,7 +204,6 @@ bot.on('message', async (message) => {
 
     const isSpecial = text.toUpperCase().includes('DEMANDE SPECIALE');
     const lines = text.split('\n').map(l => l.trim());
-
     const getValue = (prefix) => {
       const line = lines.find(l => l.toLowerCase().startsWith(prefix.toLowerCase()));
       if (!line) return '';
@@ -255,23 +241,20 @@ bot.on('message', async (message) => {
       '\nType : ' + (isSpecial ? 'Demande speciale (CPA 5EUR)' : 'Standard (CPA 10EUR)'),
       opts);
 
-    // Envoyer dans agence-ZAC
     if (config.AGENCE_ZAC_ID) {
       const formatted = msg.formatContractForAgence(contratData, demo.tgUsername, '');
       try {
         await bot.sendMessage(config.AGENCE_ZAC_ID,
           'Nouveau contrat de ' + demo.name + ' (@' + (demo.tgUsername || '') + ')\nCle : ' + demoKey + '\n\n' + formatted);
-        console.log('[CONTRAT] Envoye dans agence-ZAC:', contratData.telegram);
       } catch (e) {
         console.error('[ERREUR] Envoi agence-ZAC:', e.message);
-        bot.sendMessage(config.ADMIN_ID, 'Erreur envoi contrat dans agence-ZAC:\n' + e.message);
       }
     }
   }
 });
 
 // ========================================
-// ECOUTE AGENCE-ZAC (relai des validations)
+// RELAI AGENCE-ZAC
 // ========================================
 bot.on('message', async (message) => {
   if (!config.AGENCE_ZAC_ID) return;
@@ -302,14 +285,10 @@ bot.on('message', async (message) => {
     )
   );
 
-  if (!contrat) {
-    console.log('[RELAI] Pseudo non trouve:', pseudo);
-    return;
-  }
+  if (!contrat) return;
 
   const topicId = contrat.topicId;
   const groupId = config.FORUM_GROUP_ID;
-
   if (!groupId || !topicId) return;
 
   const opts = { message_thread_id: topicId };
@@ -319,17 +298,14 @@ bot.on('message', async (message) => {
       await bot.sendMessage(groupId, 'Contrat de ' + pseudo + ' recu : il part en validation.', opts);
       contrat.status = 'en validation';
     } else if (statusType === 'verifie') {
-      await bot.sendMessage(groupId, 'Contrat de ' + pseudo + ' verifie : envoye a Celsius pour la creation du compte.', opts);
+      await bot.sendMessage(groupId, 'Contrat de ' + pseudo + ' verifie : envoye a Celsius.', opts);
       contrat.status = 'verifie';
     } else if (statusType === 'valide') {
-      await bot.sendMessage(groupId,
-        'CONTRAT VALIDE : ' + pseudo + '\nCelsius a cree son compte et le contrat est enregistre.\n\nPreviens ton profil maintenant.', opts);
-      await bot.sendMessage(groupId,
-        'Bonne nouvelle, ton contrat Celsius est valide. Un responsable va te contacter ici sur Telegram.', opts);
+      await bot.sendMessage(groupId, 'CONTRAT VALIDE : ' + pseudo + '\nCompte cree. Previens ton profil.', opts);
+      await bot.sendMessage(groupId, 'Bonne nouvelle, ton contrat Celsius est valide. Un responsable va te contacter.', opts);
       contrat.status = 'valide';
     }
     saveDB();
-    console.log('[RELAI] ' + statusType + ' pour', pseudo, '-> topic', topicId);
   } catch (e) {
     console.error('[ERREUR] Relai vers topic:', e.message);
   }
@@ -338,6 +314,26 @@ bot.on('message', async (message) => {
 // ========================================
 // COMMANDES ADMIN
 // ========================================
+bot.onText(/\/reset/, async (message) => {
+  if (message.from.id !== config.ADMIN_ID) return;
+  db.demarcheurs.clear();
+  db.contrats = [];
+  saveDB();
+  bot.sendMessage(message.chat.id, 'Base de donnees videe. Tous les demarcheurs et contrats ont ete supprimes.');
+});
+
+bot.onText(/\/removekey (.+)/, async (message, match) => {
+  if (message.from.id !== config.ADMIN_ID) return;
+  const key = match[1].trim().toUpperCase();
+  if (db.demarcheurs.has(key)) {
+    db.demarcheurs.delete(key);
+    saveDB();
+    bot.sendMessage(message.chat.id, 'Cle ' + key + ' supprimee.');
+  } else {
+    bot.sendMessage(message.chat.id, 'Cle ' + key + ' non trouvee.');
+  }
+});
+
 bot.onText(/\/stats/, async (message) => {
   if (message.from.id !== config.ADMIN_ID) return;
   const totalDemo = db.demarcheurs.size;
@@ -358,7 +354,7 @@ bot.onText(/\/list/, async (message) => {
   for (const [key, demo] of db.demarcheurs) {
     text += '- ' + demo.name + ' (@' + (demo.tgUsername || '?') + ') - ' + key;
     text += demo.topicId ? ' [topic OK]' : ' [pas de topic]';
-    text += ' - ' + (demo.contrats?.length || 0) + ' contrats\n';
+    text += '\n';
   }
   if (db.demarcheurs.size === 0) text += 'Aucun demarcheur enregistre.';
   bot.sendMessage(message.chat.id, text);
@@ -369,7 +365,7 @@ bot.onText(/\/list/, async (message) => {
 // ========================================
 ensureForumGroup().then(ok => {
   if (ok) console.log('[BOT] Groupe forum connecte');
-  else console.log('[BOT] Groupe forum non configure - le bot fonctionnera en mode prive uniquement');
+  else console.log('[BOT] Groupe forum non configure');
 });
 
 console.log('Inner Circle Bot demarre');
