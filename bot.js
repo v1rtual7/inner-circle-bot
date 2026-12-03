@@ -274,7 +274,9 @@ function groupeContrats() { return db.reglages.contratsGroupId || process.env.CO
 async function envoyerAZak(contrat, demo, fichiers) {
   const dest = groupeContrats();
   try {
-    await bot.sendMessage(dest, msg.carteZak(contrat.data, demo) + '\nRéf : <code>#C' + contrat.id + '</code>', { parse_mode: 'HTML', disable_web_page_preview: true, reply_markup: msg.clavierZak(contrat.id, contrat.status) });
+    const fiche = await bot.sendMessage(dest, msg.carteZak(contrat.data, demo) + '\nRéf : <code>#C' + contrat.id + '</code>', { parse_mode: 'HTML', disable_web_page_preview: true, reply_markup: msg.clavierZak(contrat.id, contrat.status) });
+    contrat.fiche = { chat: fiche.chat.id, id: fiche.message_id };
+    saveDB();
     for (const f of fichiers || []) {
       await bot.sendDocument(dest, f.buffer, { caption: 'Pièce jointe · ' + contrat.data.telegram + ' · #C' + contrat.id }, { filename: f.nom, contentType: f.type || 'application/octet-stream' });
     }
@@ -283,6 +285,16 @@ async function envoyerAZak(contrat, demo, fichiers) {
     if (dest !== config.ADMIN_ID) { try { await bot.sendMessage(config.ADMIN_ID, '⚠️ Impossible de poster dans le groupe contrats (' + e.message + '). Fiche envoyée ici.'); await bot.sendMessage(config.ADMIN_ID, msg.carteZak(contrat.data, demo), { parse_mode: 'HTML', reply_markup: msg.clavierZak(contrat.id, contrat.status) }); } catch (_) {} }
   }
 }
+
+// /statut C123 valide : envoye par le script de Mon Monde (compte de Zak) quand JamBot repond.
+bot.onText(/^\/statut(?:@\w+)?\s+#?C(\d+)\s+(recu|verifie|valide|refuse)\b/i, async (m, match) => {
+  if (m.from.id !== config.ADMIN_ID) return;
+  const contrat = db.contrats.find(c => String(c.id) === match[1]);
+  if (!contrat) { bot.sendMessage(m.chat.id, '❓ Contrat #C' + match[1] + ' introuvable (le bot a peut-être redémarré).'); return; }
+  const ok = await relaiStatut(contrat, match[2].toLowerCase());
+  if (contrat.fiche) { try { await bot.editMessageReplyMarkup(msg.clavierZak(contrat.id, contrat.status), { chat_id: contrat.fiche.chat, message_id: contrat.fiche.id }); } catch (e) {} }
+  if (ok) { try { await bot.sendMessage(m.chat.id, '✔ Démarcheur prévenu : ' + match[2].toLowerCase() + ' (#C' + match[1] + ')', { reply_to_message_id: m.message_id }); } catch (e) {} }
+});
 
 // /contrats_ici : a taper par Zak dans le groupe qui doit recevoir tous les contrats
 bot.onText(/^\/contrats_ici(@\w+)?$/i, async (m) => {
