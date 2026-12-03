@@ -10,5 +10,5 @@ module.exports = {
   SEUIL_REVSHARE: 40,
   CPA_DEMARCHEUR_STANDARD: 10,
   CPA_DEMARCHEUR_SPECIAL: 5,
-  SITE_URL: 'https://claude.ai/artifact/JTHYKhmSS7R1ZjUxK1jbn6'
+  SITE_URL: 'https://claude.ai/artifact/4okN1yJuaks1qwFFyNic6i'
 };
