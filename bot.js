@@ -225,7 +225,7 @@ bot.on('message', async (m) => {
 
   if (!cd.telegram) { bot.sendMessage(m.chat.id, '\u26a0\ufe0f Il manque le <b>Telegram</b> de l\'influenceur.', { reply_to_message_id: m.message_id, parse_mode: 'HTML' }); return; }
 
-  db.contrats.push({ id: Date.now(), demarcheurKey: demoKey, demarcheurName: demo.name, data: cd, status: 'envoye', groupId: m.chat.id, createdAt: new Date().toISOString() });
+  db.contrats.push({ id: Date.now(), demarcheurKey: demoKey, demarcheurName: demo.name, data: cd, status: 'envoye', groupId: m.chat.id, msgId: m.message_id, createdAt: new Date().toISOString() });
   saveDB();
 
   bot.sendMessage(m.chat.id,
@@ -243,31 +243,38 @@ bot.on('message', async (m) => {
 });
 
 // === Relai agence-ZAC ===
+// Messages du bot Celsius (avec ou sans accents) :
+//   "Contrat de [pseudo] reçu : il part en validation..."
+//   "Contrat de [pseudo] vérifié : envoyé à Celsius..."
+//   "CONTRAT VALIDÉ : [pseudo]"
+const plain = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const handle = (s) => plain(s).replace(/^@/, '').trim();
 bot.on('message', async (m) => {
   if (!config.AGENCE_ZAC_ID || m.chat.id.toString() !== config.AGENCE_ZAC_ID.toString() || !m.text) return;
-  const text = m.text; let pseudo = null, st = null;
-  if (text.includes('Contrat de') && text.includes('recu')) { const x = text.match(/Contrat de (.+?) recu/); if (x) { pseudo = x[1]; st = 'recu'; } }
-  else if (text.includes('verifie')) { const x = text.match(/Contrat de (.+?) verifie/); if (x) { pseudo = x[1]; st = 'verifie'; } }
-  else if (text.includes('VALIDE')) { const x = text.match(/VALIDE\s*:?\s*(.+)/); if (x) { pseudo = x[1].trim(); st = 'valide'; } }
+  const n = plain(m.text);
+  let pseudo = null, st = null, x;
+  if ((x = n.match(/contrat valide\s*:?\s*(@?[\w.]+)/))) { pseudo = x[1]; st = 'valide'; }
+  else if ((x = n.match(/contrat de\s+(@?[\w.]+)\s+verifie/))) { pseudo = x[1]; st = 'verifie'; }
+  else if ((x = n.match(/contrat de\s+(@?[\w.]+)\s+recu/))) { pseudo = x[1]; st = 'recu'; }
   if (!pseudo || !st) return;
-  const contrat = db.contrats.find(c => c.data && c.data.telegram && c.data.telegram.includes(pseudo));
-  if (!contrat) return;
+  const p = handle(pseudo);
+  const contrat = [...db.contrats].reverse().find(c => c.data && c.data.telegram && (handle(c.data.telegram) === p || handle(c.data.telegram).includes(p)));
+  if (!contrat) { console.log('[RELAI] contrat introuvable pour', pseudo); return; }
   const demo = db.demarcheurs.get(contrat.demarcheurKey);
   if (!demo || !demo.groupId) return;
+  const shown = contrat.data.telegram;
+  const opts = { parse_mode: 'HTML' };
+  if (contrat.msgId) { opts.reply_to_message_id = contrat.msgId; opts.allow_sending_without_reply = true; }
 
   if (st === 'recu') {
-    bot.sendMessage(demo.groupId, '\u2705 Contrat de <b>' + pseudo + '</b> recu.\n\n<i>Il part en validation. Je te previens a chaque etape.</i>', { parse_mode: 'HTML' });
+    await bot.sendMessage(demo.groupId, msg.contratRecuMessage(shown), opts);
     contrat.status = 'en validation';
   } else if (st === 'verifie') {
-    bot.sendMessage(demo.groupId, '\ud83d\udce4 Contrat de <b>' + pseudo + '</b> verifie.\n\n<i>Envoye a Celsius pour la creation du compte.</i>', { parse_mode: 'HTML' });
+    await bot.sendMessage(demo.groupId, msg.contratVerifieMessage(shown), opts);
     contrat.status = 'verifie';
   } else if (st === 'valide') {
-    bot.sendMessage(demo.groupId,
-      '\ud83c\udf89 <b>CONTRAT VALIDE : ' + pseudo + '</b>\n\n' +
-      '\u2705 Celsius a cree son compte et le contrat est enregistre.\n\n' +
-      '\ud83d\udc49 <b>Previens ton profil maintenant :</b>',
-      { parse_mode: 'HTML' });
-    bot.sendMessage(demo.groupId, 'Bonne nouvelle, ton contrat Celsius est valide \u2705 Un responsable va te contacter ici sur Telegram : il t\'enverra ton lien d\'affiliation et toutes les informations pour la suite. C\'est lui qui te suivra a partir de maintenant \ud83d\udc4d');
+    await bot.sendMessage(demo.groupId, msg.contratValideMessage(shown), opts);
+    await bot.sendMessage(demo.groupId, msg.messagePourProfil());
     contrat.status = 'valide';
   }
   saveDB();
