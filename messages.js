@@ -238,36 +238,61 @@ function recapGroupe(c) {
   ].filter(l => l !== null).join('\n');
 }
 
-// Fiche envoyée à Zak : chaque valeur se copie d'un tap, dans l'ordre du formulaire JamBot.
+// Texte exact du modèle JamBot (agence-ZAC), rempli avec le contrat.
+function texteJamBot(c) {
+  const p = partAgence(c);
+  const liens = String(c.reseaux || '').split(/\s*\n\s*/).filter(Boolean).join(' ');
+  const tg = '@' + String(c.telegram || '').replace(/^@+/, '');
+  if (c.isSpecial) {
+    return [
+      'Influenceur',
+      `Telegram personnel : ${tg}`,
+      `Réseaux sociaux (liens) : ${liens}`,
+      `Pays et langue de l'audience : ${c.pays || ''}`,
+      '',
+      `Ce qu'il demande : ${c.cpa} € CPA + ${c.revshare} % RevShare${c.autres ? ' (' + c.autres + ')' : ''}`,
+      `Ses anciennes conditions (plateforme, CPA, RevShare) : ${c.anciennes || ''}`,
+      `Ses statistiques (FTD, dépôts, période) : ${c.stats || ''}`,
+      `Pourquoi il vaut plus : ${c.pourquoi || ''}`,
+      '',
+      'Toi',
+      `Ton pseudo Celsius Partner : ${config.CELSIUS_PARTNER_PSEUDO}`,
+      `Ton email Celsius Partner : ${config.CELSIUS_PARTNER_EMAIL}`
+    ].join('\n');
+  }
+  const l = [
+    'Influenceur',
+    `Telegram personnel : ${tg}`,
+    `Email Celsius Partner / Pseudo Celsius Partner : ${c.emailCelsius || ''} / ${c.pseudoCelsius || ''}`,
+    `Réseaux sociaux (liens) : ${liens}`,
+    `Pays et langue de l'audience : ${c.pays || ''}`,
+    '',
+    "Conditions de l'influenceur",
+    `CPA : ${c.cpa} €`,
+    `RevShare : ${c.revshare} %`,
+    '',
+    'Ta part',
+    `CPA : ${p.cpa === null ? '' : fmtN(p.cpa) + ' €'}`,
+    `RevShare : ${fmtN(p.rs)} %`,
+    `Ton pseudo Celsius Partner : ${config.CELSIUS_PARTNER_PSEUDO}`,
+    `Ton email Celsius Partner : ${config.CELSIUS_PARTNER_EMAIL}`
+  ];
+  if (c.autres) l.push(`Autres conditions : ${c.autres}`);
+  return l.join('\n');
+}
+
+// Fiche postée dans le groupe des contrats : qui l'envoie + le modèle JamBot déjà rempli (copiable d'un tap).
 function carteZak(c, demo) {
   const p = partAgence(c);
-  const v = (x) => `<code>${esc(x || '—')}</code>`;
-  const lignes = [
-    c.isSpecial ? '⭐ <b>DEMANDE SPÉCIALE</b> · à mettre dans JamBot' : '📥 <b>NOUVEAU CONTRAT</b> · à mettre dans JamBot',
-    LINE,
-    `De : <b>${esc(demo.name)}</b>${demo.tgUsername ? ' (@' + esc(demo.tgUsername) + ')' : ''} · part ${esc(c.partDemarcheur)} €/FTD`,
+  return [
+    c.isSpecial ? '⭐ <b>DEMANDE SPÉCIALE</b>' : '📥 <b>NOUVEAU CONTRAT</b>',
+    `De : <b>${esc(demo.name)}</b>${demo.tgUsername ? ' (@' + esc(demo.tgUsername) + ')' : ''} · part démarcheur ${esc(c.partDemarcheur)} €/FTD`,
+    `Profil : <b>${esc(c.telegram)}</b>${c.typeProfil ? ' · ' + esc(c.typeProfil) : ''} · ${esc(c.cpa)} € + ${esc(c.revshare)} %`,
+    p.depasse && !c.isSpecial ? '⚠️ <i>Au-delà de 80-40.</i>' : null,
     '',
-    '<b>1 · Le profil</b>',
-    `Pseudo Celsius Partner : ${v(c.pseudoCelsius)}`,
-    `Email Celsius Partner : ${v(c.emailCelsius)}`,
-    `Telegram personnel : ${v(String(c.telegram || '').replace(/^@/, ''))}`,
-    `Réseaux sociaux : ${v(c.reseaux)}`,
-    `Pays et langue : ${v(c.pays)}`,
-    `Type de profil : <b>${esc(c.typeProfil || '—')}</b>`,
-    c.stats ? `Stats : ${v(c.stats)}` : null,
-    '',
-    '<b>2 · Les conditions</b>',
-    `CPA du profil : ${v(c.cpa)} €`,
-    `RevShare du profil : ${v(c.revshare)} %`,
-    `Ta part en CPA : ${p.cpa === null ? v('') : v(fmtN(p.cpa))} €`,
-    `Ta part en RevShare : ${v(fmtN(p.rs))} %`,
-    c.autres ? `Autres conditions : ${v(c.autres)}` : null,
-    p.depasse ? '\n⚠️ <i>Au-delà de 80-40 : ta part est à négocier avec Celsius.</i>' : null,
-    '',
-    '👆 <i>Touche une valeur pour la copier, puis colle-la dans JamBot (agence-ZAC → Envoyer un contrat).</i>',
-    '<i>Ensuite, les boutons ci-dessous préviennent le démarcheur.</i>'
-  ];
-  return lignes.filter(l => l !== null).join('\n');
+    '👇 <i>Fiche JamBot prête : touche le bloc pour la copier, puis colle-la en réponse au modèle de JamBot dans Agence Zak.</i>',
+    `<pre>${esc(texteJamBot(c))}</pre>`
+  ].filter(l => l !== null).join('\n');
 }
 const ETAPES = [['recu', '📥 Reçu'], ['verifie', '🔎 Vérifié'], ['valide', '✅ Validé'], ['refuse', '❌ Refusé']];
 const RANG = { envoye: 0, 'en validation': 1, verifie: 2, valide: 3, refuse: 3 };
@@ -300,6 +325,7 @@ module.exports = {
   messagePourProfil,
   recapGroupe,
   carteZak,
+  texteJamBot,
   clavierZak,
   contratRefuseMessage
 };
