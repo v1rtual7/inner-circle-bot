@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Envoyer un contrat</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root {
+    --fond: #0b0f2a; --carte: #10163a; --bord: #252d66; --champ: #0a0e27; --bord-champ: #2a3270;
+    --texte: #ffffff; --doux: #8b93c9; --lien: #7fa8ff; --rose: #ff4d8d; --orange: #ff9f43; --vert: #3ddc97; --rouge: #ff5d6c;
+    --degrade: linear-gradient(90deg, #ff4d8d 0%, #ff9f43 100%);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { background: var(--fond); color: var(--texte); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+  body { padding: 14px 14px 110px; font-size: 14px; }
+  [hidden] { display: none !important; }
+
+  .entete { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .logo { width: 34px; height: 34px; border-radius: 50%; background: conic-gradient(from 200deg, #ff4d8d, #ff9f43, #7f6bff, #ff4d8d); display: grid; place-items: center; flex: none; }
+  .logo span { width: 26px; height: 26px; border-radius: 50%; background: var(--fond); display: grid; place-items: center; font-size: 10px; font-weight: 800; letter-spacing: .5px; }
+  .marque { font-size: 10px; font-weight: 800; letter-spacing: 1.5px; color: #c9cdf0; }
+  h1 { font-size: 19px; font-weight: 800; line-height: 1.15; }
+  .puce { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; background: #161d4a; border: 1px solid var(--bord); font-size: 11px; color: #c9cdf0; margin-bottom: 14px; }
+  .puce::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--rose); }
+  .puce b { color: #fff; }
+
+  .onglets { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 5px; border-radius: 14px; background: var(--carte); border: 1px solid var(--bord); margin-bottom: 10px; }
+  .onglets button { border: 0; border-radius: 10px; padding: 11px 6px; background: transparent; color: #c9cdf0; font-weight: 700; font-size: 12px; cursor: pointer; }
+  .onglets button.actif { background: var(--degrade); color: #fff; box-shadow: 0 4px 14px rgba(255, 77, 141, .35); }
+
+  .progression { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+  .barre { flex: 1; height: 4px; border-radius: 4px; background: #1d2456; overflow: hidden; }
+  .barre i { display: block; height: 100%; width: 0; background: var(--degrade); border-radius: 4px; transition: width .25s; }
+  .progression small { font-size: 11px; color: var(--doux); font-weight: 700; white-space: nowrap; }
+
+  .bloc { background: var(--carte); border: 1px solid var(--bord); border-radius: 14px; padding: 14px; margin-bottom: 12px; }
+  .bloc h2 { font-size: 14px; font-weight: 800; display: flex; align-items: center; gap: 8px; }
+  .num { width: 20px; height: 20px; border-radius: 6px; background: var(--degrade); display: grid; place-items: center; font-size: 11px; font-weight: 800; }
+  .bloc > p.sous { font-size: 11px; color: var(--doux); margin: 4px 0 12px; }
+
+  label { display: block; font-size: 11px; font-weight: 700; color: #e6e8ff; margin: 12px 0 6px; }
+  label .lien { color: var(--lien); font-weight: 600; }
+  label .facult { color: var(--doux); font-weight: 600; }
+  .champ { position: relative; }
+  input, textarea { width: 100%; background: var(--champ); border: 1px solid var(--bord-champ); border-radius: 10px; color: #fff; font-size: 14px; padding: 12px; outline: none; font-family: inherit; }
+  input::placeholder, textarea::placeholder { color: #565e95; }
+  input:focus, textarea:focus { border-color: #5a63c8; box-shadow: 0 0 0 3px rgba(90, 99, 200, .2); }
+  textarea { min-height: 76px; resize: vertical; }
+  .avec-prefixe input { padding-left: 32px; }
+  .avec-suffixe input { padding-right: 30px; }
+  .prefixe, .suffixe { position: absolute; top: 50%; transform: translateY(-50%); color: var(--doux); font-size: 14px; font-weight: 700; pointer-events: none; }
+  .prefixe { left: 13px; } .suffixe { right: 13px; }
+  input[readonly] { color: #c9cdf0; background: #0d1233; }
+  .erreur-champ { border-color: var(--rouge) !important; }
+
+  .choix { display: flex; flex-wrap: wrap; gap: 6px; }
+  .choix button { border: 1px solid var(--bord-champ); background: var(--champ); color: #e6e8ff; border-radius: 999px; padding: 8px 12px; font-size: 12px; font-weight: 700; cursor: pointer; }
+  .choix button.actif { background: var(--degrade); border-color: transparent; color: #fff; }
+
+  .grille { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; }
+  .jauge { margin-top: 10px; padding: 10px 12px; border: 1px solid var(--bord); border-radius: 10px; background: #0d1233; }
+  .jauge .haut { display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; margin-bottom: 7px; }
+  .jauge .haut span:last-child { color: var(--doux); }
+  .jauge .rail { height: 6px; border-radius: 6px; background: #1d2456; overflow: hidden; }
+  .jauge .rail i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #5a63ff, #7f6bff); transition: width .2s; }
+  .jauge.plein .rail i { background: var(--degrade); }
+  .jauge.trop { border-color: var(--rouge); }
+  .jauge.trop .rail i { background: var(--rouge); }
+  .jauge.trop .haut span:last-child { color: var(--rouge); }
+  .alerte { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: rgba(255, 93, 108, .12); border: 1px solid rgba(255, 93, 108, .5); font-size: 12px; line-height: 1.35; }
+  .alerte button { margin-top: 8px; }
+  .info { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: rgba(255, 159, 67, .1); border: 1px solid rgba(255, 159, 67, .45); font-size: 12px; line-height: 1.35; }
+
+  .compte { display: flex; align-items: center; gap: 10px; padding: 12px; border-radius: 10px; background: rgba(61, 220, 151, .08); border: 1px solid rgba(61, 220, 151, .7); }
+  .compte .rond { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--vert); display: grid; place-items: center; color: var(--vert); font-size: 10px; font-weight: 800; flex: none; }
+  .compte b { display: block; font-size: 12px; color: var(--vert); }
+  .compte small { font-size: 11px; color: #bfeedd; }
+
+  .pointilles { display: block; width: 100%; text-align: center; padding: 14px; border: 1px dashed #3a4390; border-radius: 12px; color: var(--rose); font-weight: 700; font-size: 12px; background: transparent; cursor: pointer; margin-bottom: 12px; }
+  .depot { border: 1px dashed #3a4390; border-radius: 12px; padding: 18px 12px; text-align: center; cursor: pointer; }
+  .depot .icone { font-size: 18px; color: var(--rose); }
+  .depot b { display: block; font-size: 12px; margin-top: 4px; }
+  .depot small { font-size: 10px; color: var(--doux); }
+  .fichiers { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+  .fichier { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 10px; background: var(--champ); border: 1px solid var(--bord-champ); border-radius: 8px; font-size: 12px; }
+  .fichier span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .fichier button { background: none; border: 0; color: var(--doux); font-size: 16px; cursor: pointer; }
+
+  .envoyer { position: fixed; left: 14px; right: 14px; bottom: 14px; border: 0; border-radius: 12px; padding: 16px; background: var(--degrade); color: #fff; font-weight: 800; font-size: 13px; letter-spacing: .6px; cursor: pointer; box-shadow: 0 8px 26px rgba(255, 77, 141, .35); z-index: 5; }
+  .envoyer:disabled { filter: grayscale(.55) brightness(.6); }
+  .petit-btn { border: 0; border-radius: 8px; padding: 8px 12px; background: var(--degrade); color: #fff; font-weight: 700; font-size: 12px; cursor: pointer; }
+
+  .ecran-plein { min-height: 80vh; display: grid; place-items: center; text-align: center; padding: 20px; }
+  .ecran-plein .grand { font-size: 46px; margin-bottom: 10px; }
+  .ecran-plein h2 { font-size: 19px; margin-bottom: 8px; }
+  .ecran-plein p { color: var(--doux); font-size: 13px; line-height: 1.45; }
+  .message-erreur { color: var(--rouge); font-size: 12px; margin-top: 6px; }
+</style>
+</head>
+<body>
+
+<div id="chargement" class="ecran-plein"><div><div class="grand">⏳</div><p>Chargement…</p></div></div>
+
+<div id="refus" class="ecran-plein" hidden><div><div class="grand">🔒</div><h2>Accès réservé</h2><p id="refus-texte">Ouvre ce formulaire depuis ton groupe démarcheur Inner Circle.</p></div></div>
+
+<div id="fini" class="ecran-plein" hidden><div><div class="grand">✅</div><h2 id="fini-titre">Contrat envoyé</h2><p>Il part en vérification. Tu seras prévenu dans ton groupe à chaque étape.</p></div></div>
+
+<main id="formulaire" hidden>
+  <div class="entete">
+    <div class="logo"><span>IC</span></div>
+    <div><div class="marque">INNER CIRCLE</div><h1>Envoyer un contrat</h1></div>
+  </div>
+  <div class="puce">Démarcheur · <b id="nom-dem">—</b></div>
+
+  <div class="onglets">
+    <button type="button" data-mode="c" class="actif">Contrat</button>
+    <button type="button" data-mode="s">Demande spéciale</button>
+  </div>
+  <div class="progression"><div class="barre"><i id="prog"></i></div><small id="prog-txt">0 / 8</small></div>
+
+  <section class="bloc">
+    <h2><span class="num">1</span>Le profil</h2>
+    <p class="sous">L'influenceur que tu fais signer.</p>
+    <label for="pseudo">Pseudo Celsius Partner</label>
+    <input id="pseudo" placeholder="Son pseudo sur Celsius Partner" autocomplete="off">
+    <label for="email">Email Celsius Partner</label>
+    <input id="email" type="email" inputmode="email" placeholder="son@email.com" autocomplete="off">
+    <label for="telegram">Telegram personnel</label>
+    <div class="champ avec-prefixe"><span class="prefixe">@</span><input id="telegram" placeholder="pseudo" autocomplete="off" autocapitalize="off"></div>
+    <label for="reseaux">Réseaux sociaux <span class="lien">(liens)</span></label>
+    <textarea id="reseaux" placeholder="https://… (un lien par ligne)"></textarea>
+    <label for="pays">Pays et langue de l'audience</label>
+    <input id="pays" placeholder="France, français">
+    <label>Type de profil</label>
+    <div class="choix" id="types">
+      <button type="button" data-v="Influenceur">Influenceur</button>
+      <button type="button" data-v="Streamer">Streamer</button>
+      <button type="button" data-v="Pronostiqueur">Pronostiqueur</button>
+      <button type="button" data-v="Autre">Autre</button>
+    </div>
+    <div id="zone-stats" hidden>
+      <label for="stats">Stats du profil <span class="facult">(FTD / mois, vues, abonnés)</span></label>
+      <textarea id="stats" placeholder="Ex : 30 FTD/mois, 80k abonnés TikTok, 15k vues/story…"></textarea>
+    </div>
+  </section>
+
+  <section class="bloc">
+    <h2><span class="num">2</span>Les conditions</h2>
+    <p class="sous">Ce qui a été convenu avec le profil.</p>
+    <div class="grille">
+      <div><label for="cpa">CPA du profil</label><div class="champ avec-suffixe"><input id="cpa" inputmode="decimal" placeholder="0"><span class="suffixe">€</span></div></div>
+      <div><label for="rs">RevShare du profil</label><div class="champ avec-suffixe"><input id="rs" inputmode="decimal" placeholder="0"><span class="suffixe">%</span></div></div>
+      <div><label for="part-cpa">Ta part en CPA</label><div class="champ avec-suffixe"><input id="part-cpa" readonly><span class="suffixe">€</span></div></div>
+      <div><label for="part-rs">Ta part en RevShare</label><div class="champ avec-suffixe"><input id="part-rs" readonly value="0"><span class="suffixe">%</span></div></div>
+    </div>
+    <div class="jauge" id="j-cpa"><div class="haut"><span>CPA · Influenceur + toi</span><span id="j-cpa-txt">0 / 80 €</span></div><div class="rail"><i></i></div></div>
+    <div class="jauge" id="j-rs"><div class="haut"><span>RevShare · Influenceur + toi</span><span id="j-rs-txt">0 / 40 %</span></div><div class="rail"><i></i></div></div>
+    <div class="alerte" id="trop" hidden>Ça dépasse <b>80 € CPA + 40 % RevShare</b>. Pour ce profil, passe par une <b>demande spéciale</b> (ta part sera de 5 € par FTD).<br><button type="button" class="petit-btn" id="vers-speciale">Passer en demande spéciale</button></div>
+    <div class="info" id="info-speciale" hidden>Demande spéciale : les conditions peuvent dépasser 80-40. Si elle est acceptée, ta part est de <b>5 € par FTD</b>, sans RevShare.</div>
+    <label for="autres">Autres conditions <span class="lien">(seulement s'il y en a)</span></label>
+    <textarea id="autres" placeholder="Exclusivité, seuil, durée…"></textarea>
+  </section>
+
+  <section class="bloc">
+    <h2><span class="num">3</span>Ton espace démarcheur</h2>
+    <p class="sous">Le contrat est rattaché à ton compte : tu touches ta part sur chaque FTD.</p>
+    <div class="compte"><div class="rond">IC</div><div><b id="compte-nom">—</b><small id="compte-cle">—</small></div></div>
+  </section>
+
+  <button type="button" class="pointilles" id="joindre-speciale">+ Joindre une demande spéciale</button>
+
+  <section class="bloc">
+    <h2 style="font-size:13px">Fichiers <span class="facult" style="font-size:11px;color:var(--doux);font-weight:600">(facultatif)</span></h2>
+    <p class="sous">Captures d'écran, statistiques en PDF, tableau Excel ou CSV : joins-les directement ici.</p>
+    <div class="depot" id="depot"><div class="icone">📎</div><b>Ajouter des fichiers</b><small>Photos, PDF, Excel, CSV · 6 fichiers max · 8 Mo chacun</small></div>
+    <input type="file" id="entree-fichiers" multiple accept="image/*,.pdf,.csv,.xls,.xlsx" hidden>
+    <div class="fichiers" id="liste-fichiers"></div>
+  </section>
+  <div class="message-erreur" id="erreur-globale"></div>
+</main>
+
+<button type="button" class="envoyer" id="envoyer" hidden>ENVOYER LE CONTRAT</button>
+
+<script>
+(() => {
+  const tg = window.Telegram && window.Telegram.WebApp;
+  const $ = (id) => document.getElementById(id);
+  const TOTAL_CPA = 80, TOTAL_RS = 40;
+  let ctx = null, mode = 'c', type = '', fichiers = [];
+
+  if (tg) {
+    tg.ready(); tg.expand();
+    try { tg.setHeaderColor('#0b0f2a'); tg.setBackgroundColor('#0b0f2a'); } catch (e) {}
+  }
+  const initData = tg ? tg.initData : '';
+  const params = new URLSearchParams(location.search);
+
+  function montrer(id) { ['chargement', 'refus', 'fini', 'formulaire'].forEach(x => $(x).hidden = x !== id); $('envoyer').hidden = id !== 'formulaire'; }
+  const nombre = (v) => { const m = String(v || '').replace(',', '.').match(/\d+(\.\d+)?/); return m ? parseFloat(m[0]) : null; };
+  const fmt = (n) => Number.isInteger(n) ? String(n) : n.toFixed(1).replace('.', ',');
+
+  async function demarrer() {
+    if (!initData) { $('refus-texte').textContent = 'Ouvre ce formulaire depuis Telegram, dans ton groupe démarcheur.'; return montrer('refus'); }
+    try {
+      const r = await fetch('/api/contexte', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ initData, mode: params.get('mode') }) });
+      const j = await r.json();
+      if (!j.ok) { $('refus-texte').textContent = j.erreur || 'Accès refusé.'; return montrer('refus'); }
+      ctx = j;
+      $('nom-dem').textContent = j.nom; $('compte-nom').textContent = j.nom; $('compte-cle').textContent = 'Clé ' + j.cle;
+      changerMode(j.mode === 's' ? 's' : 'c');
+      montrer('formulaire');
+    } catch (e) { $('refus-texte').textContent = 'Connexion impossible. Réessaie dans un instant.'; montrer('refus'); }
+  }
+
+  function changerMode(m) {
+    mode = m;
+    document.querySelectorAll('.onglets button').forEach(b => b.classList.toggle('actif', b.dataset.mode === m));
+    $('zone-stats').hidden = m !== 's';
+    $('info-speciale').hidden = m !== 's';
+    $('joindre-speciale').textContent = m === 's' ? '← Revenir à un contrat standard' : '+ Joindre une demande spéciale';
+    $('part-cpa').value = m === 's' ? (ctx ? ctx.partSpeciale : 5) : (ctx ? ctx.partStandard : 10);
+    $('envoyer').textContent = m === 's' ? 'ENVOYER LA DEMANDE SPÉCIALE' : 'ENVOYER LE CONTRAT';
+    maj();
+  }
+
+  const requis = () => {
+    const base = ['pseudo', 'email', 'telegram', 'reseaux', 'pays'].map(id => $(id).value.trim());
+    base.push(type, $('cpa').value.trim(), $('rs').value.trim());
+    if (mode === 's') base.push($('stats').value.trim());
+    return base;
+  };
+
+  function maj() {
+    const r = requis(), faits = r.filter(Boolean).length;
+    $('prog').style.width = (faits / r.length * 100) + '%';
+    $('prog-txt').textContent = faits + ' / ' + r.length;
+    const part = nombre($('part-cpa').value) || 0;
+    const cpa = nombre($('cpa').value) || 0, rs = nombre($('rs').value) || 0;
+    const tc = cpa + part, tr = rs;
+    const jauge = (id, val, max, unite) => {
+      const j = $(id); j.querySelector('i').style.width = Math.min(100, val / max * 100) + '%';
+      $(id + '-txt').textContent = fmt(val) + ' / ' + max + ' ' + unite;
+      j.classList.toggle('trop', val > max && mode === 'c'); j.classList.toggle('plein', val > 0 && val <= max);
+    };
+    jauge('j-cpa', tc, TOTAL_CPA, '€'); jauge('j-rs', tr, TOTAL_RS, '%');
+    const depasse = tc > TOTAL_CPA || tr > TOTAL_RS;
+    $('trop').hidden = !(depasse && mode === 'c');
+    const emailOk = !$('email').value.trim() || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test($('email').value.trim());
+    $('email').classList.toggle('erreur-champ', !emailOk);
+    $('envoyer').disabled = faits < r.length || !emailOk || (depasse && mode === 'c');
+  }
+
+  document.querySelectorAll('input, textarea').forEach(e => e.addEventListener('input', maj));
+  $('telegram').addEventListener('input', e => { e.target.value = e.target.value.replace(/^@+/, '').replace(/\s/g, ''); });
+  document.querySelectorAll('.onglets button').forEach(b => b.addEventListener('click', () => changerMode(b.dataset.mode)));
+  $('types').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    type = type === b.dataset.v ? '' : b.dataset.v;
+    document.querySelectorAll('#types button').forEach(x => x.classList.toggle('actif', x.dataset.v === type));
+    if (tg && tg.HapticFeedback) tg.HapticFeedback.selectionChanged();
+    maj();
+  });
+  $('vers-speciale').addEventListener('click', () => { changerMode('s'); scrollTo({ top: 0, behavior: 'smooth' }); });
+  $('joindre-speciale').addEventListener('click', () => { changerMode(mode === 's' ? 'c' : 's'); scrollTo({ top: 0, behavior: 'smooth' }); });
+
+  // fichiers
+  $('depot').addEventListener('click', () => $('entree-fichiers').click());
+  $('entree-fichiers').addEventListener('change', e => {
+    for (const f of e.target.files) {
+      if (fichiers.length >= 6) { alerte('6 fichiers maximum.'); break; }
+      if (f.size > 8 * 1024 * 1024) { alerte(f.name + ' dépasse 8 Mo.'); continue; }
+      fichiers.push(f);
+    }
+    e.target.value = ''; dessinerFichiers();
+  });
+  function dessinerFichiers() {
+    const l = $('liste-fichiers'); l.replaceChildren();
+    fichiers.forEach((f, i) => {
+      const d = document.createElement('div'); d.className = 'fichier';
+      const s = document.createElement('span'); s.textContent = '📄 ' + f.name + ' · ' + (f.size / 1024 / 1024).toFixed(1) + ' Mo';
+      const x = document.createElement('button'); x.type = 'button'; x.textContent = '✕'; x.onclick = () => { fichiers.splice(i, 1); dessinerFichiers(); };
+      d.append(s, x); l.append(d);
+    });
+  }
+  function alerte(t) { if (tg && tg.showAlert) tg.showAlert(t); else alert(t); }
+  const enBase64 = (f) => new Promise((ok, ko) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.onerror = ko; r.readAsDataURL(f); });
+
+  $('envoyer').addEventListener('click', async () => {
+    const btn = $('envoyer'); btn.disabled = true; const texte = btn.textContent; btn.textContent = 'ENVOI…';
+    $('erreur-globale').textContent = '';
+    try {
+      const pj = [];
+      for (const f of fichiers) pj.push({ nom: f.name, type: f.type, data: await enBase64(f) });
+      const corps = {
+        initData, mode,
+        pseudoCelsius: $('pseudo').value.trim(), emailCelsius: $('email').value.trim(), telegram: '@' + $('telegram').value.trim(),
+        reseaux: $('reseaux').value.trim(), pays: $('pays').value.trim(), typeProfil: type,
+        cpa: $('cpa').value.trim(), revshare: $('rs').value.trim(), autres: $('autres').value.trim(), stats: $('stats').value.trim(),
+        fichiers: pj
+      };
+      const r = await fetch('/api/contrat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(corps) });
+      const j = await r.json().catch(() => ({}));
+      if (!j.ok) throw new Error(j.erreur || 'Envoi impossible');
+      if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+      $('fini-titre').textContent = mode === 's' ? 'Demande spéciale envoyée' : 'Contrat envoyé';
+      montrer('fini');
+      setTimeout(() => { if (tg) tg.close(); }, 2500);
+    } catch (e) {
+      $('erreur-globale').textContent = e.message; alerte(e.message);
+      if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('error');
+      btn.disabled = false; btn.textContent = texte;
+    }
+  });
+
+  demarrer();
+})();
+</script>
+</body>
+</html>
