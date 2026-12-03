@@ -6,11 +6,11 @@ const { demarrerMiniApp, encoderGroupe } = require('./miniapp');
 
 const bot = new TelegramBot(config.BOT_TOKEN, { polling: true });
 
-const db = { demarcheurs: new Map(), pending: new Map(), contrats: [] };
+const db = { demarcheurs: new Map(), pending: new Map(), contrats: [], reglages: {} };
 const DB_FILE = __dirname + '/db.json';
 
 function saveDB() {
-  fs.writeFileSync(DB_FILE, JSON.stringify({ demarcheurs: Object.fromEntries(db.demarcheurs), pending: Object.fromEntries(db.pending), contrats: db.contrats }, null, 2));
+  fs.writeFileSync(DB_FILE, JSON.stringify({ demarcheurs: Object.fromEntries(db.demarcheurs), pending: Object.fromEntries(db.pending), contrats: db.contrats, reglages: db.reglages }, null, 2));
 }
 
 function loadDB() {
@@ -20,6 +20,7 @@ function loadDB() {
       if (data.demarcheurs) for (const [k, v] of Object.entries(data.demarcheurs)) db.demarcheurs.set(k, v);
       if (data.pending) for (const [k, v] of Object.entries(data.pending)) db.pending.set(k, v);
       if (data.contrats) db.contrats = data.contrats;
+      if (data.reglages) db.reglages = data.reglages;
     }
   } catch (e) {}
 }
@@ -267,14 +268,29 @@ bot.on('message', async (m) => {
 });
 
 // === Mini-app : contrat recu depuis le formulaire ===
+// Groupe "contrats" (Zak + le bot) : recoit tous les contrats de tous les demarcheurs.
+// Defini avec /contrats_ici dans le groupe, ou la variable CONTRATS_GROUP_ID. Sinon : en prive a Zak.
+function groupeContrats() { return db.reglages.contratsGroupId || process.env.CONTRATS_GROUP_ID || config.ADMIN_ID; }
 async function envoyerAZak(contrat, demo, fichiers) {
+  const dest = groupeContrats();
   try {
-    await bot.sendMessage(config.ADMIN_ID, msg.carteZak(contrat.data, demo), { parse_mode: 'HTML', disable_web_page_preview: true, reply_markup: msg.clavierZak(contrat.id, contrat.status) });
+    await bot.sendMessage(dest, msg.carteZak(contrat.data, demo) + '\nRéf : <code>#C' + contrat.id + '</code>', { parse_mode: 'HTML', disable_web_page_preview: true, reply_markup: msg.clavierZak(contrat.id, contrat.status) });
     for (const f of fichiers || []) {
-      await bot.sendDocument(config.ADMIN_ID, f.buffer, { caption: 'Pièce jointe · ' + contrat.data.telegram }, { filename: f.nom, contentType: f.type || 'application/octet-stream' });
+      await bot.sendDocument(dest, f.buffer, { caption: 'Pièce jointe · ' + contrat.data.telegram + ' · #C' + contrat.id }, { filename: f.nom, contentType: f.type || 'application/octet-stream' });
     }
-  } catch (e) { console.error('[ZAK]', e.message); }
+  } catch (e) {
+    console.error('[CONTRATS]', e.message);
+    if (dest !== config.ADMIN_ID) { try { await bot.sendMessage(config.ADMIN_ID, '⚠️ Impossible de poster dans le groupe contrats (' + e.message + '). Fiche envoyée ici.'); await bot.sendMessage(config.ADMIN_ID, msg.carteZak(contrat.data, demo), { parse_mode: 'HTML', reply_markup: msg.clavierZak(contrat.id, contrat.status) }); } catch (_) {} }
+  }
 }
+
+// /contrats_ici : a taper par Zak dans le groupe qui doit recevoir tous les contrats
+bot.onText(/^\/contrats_ici(@\w+)?$/i, async (m) => {
+  if (m.from.id !== config.ADMIN_ID || m.chat.type === 'private') return;
+  db.reglages.contratsGroupId = m.chat.id;
+  saveDB();
+  bot.sendMessage(m.chat.id, '✅ <b>Groupe contrats activé</b>\nTous les contrats de tous les démarcheurs arriveront ici, avec le nom du démarcheur et les boutons de statut.\n\nID du groupe : <code>' + m.chat.id + '</code>', { parse_mode: 'HTML' });
+});
 
 function trouverDemarcheur(ctx) {
   const uid = ctx.user.id;
