@@ -7,7 +7,8 @@ const { demarrerMiniApp, encoderGroupe } = require('./miniapp');
 const bot = new TelegramBot(config.BOT_TOKEN, { polling: true });
 
 const db = { demarcheurs: new Map(), pending: new Map(), contrats: [], reglages: {} };
-const DB_FILE = __dirname + '/db.json';
+// Volume Railway (si present) : la base survit aux mises a jour
+const DB_FILE = (process.env.RAILWAY_VOLUME_MOUNT_PATH || __dirname) + '/db.json';
 
 function saveDB() {
   fs.writeFileSync(DB_FILE, JSON.stringify({ demarcheurs: Object.fromEntries(db.demarcheurs), pending: Object.fromEntries(db.pending), contrats: db.contrats, reglages: db.reglages }, null, 2));
@@ -274,7 +275,8 @@ function groupeContrats() { return db.reglages.contratsGroupId || process.env.CO
 async function envoyerAZak(contrat, demo, fichiers) {
   const dest = groupeContrats();
   try {
-    const fiche = await bot.sendMessage(dest, msg.carteZak(contrat.data, demo) + '\nRéf : <code>#C' + contrat.id + '</code>', { parse_mode: 'HTML', disable_web_page_preview: true, reply_markup: msg.clavierZak(contrat.id, contrat.status) });
+    const pied = contrat.test ? '\n🧪 <b>TEST</b> : fiche d’essai, le Passeur ne l’envoie pas à JamBot.' : '\nRéf : <code>#C' + contrat.id + '</code>';
+    const fiche = await bot.sendMessage(dest, msg.carteZak(contrat.data, demo) + pied, { parse_mode: 'HTML', disable_web_page_preview: true, reply_markup: msg.clavierZak(contrat.id, contrat.status) });
     contrat.fiche = { chat: fiche.chat.id, id: fiche.message_id };
     saveDB();
     for (const f of fichiers || []) {
@@ -310,13 +312,15 @@ function trouverDemarcheur(ctx) {
     if (ctx.groupId && d.groupId && d.groupId.toString() === ctx.groupId && (d.tgId === uid || uid === config.ADMIN_ID)) return { demo: d, key: k };
   }
   if (!ctx.groupId) for (const [k, d] of db.demarcheurs) if (d.tgId === uid) return { demo: d, key: k };
+  // Zak peut toujours ouvrir le formulaire pour tester : fiche marquee TEST, jamais envoyee a JamBot
+  if (uid === config.ADMIN_ID) return { demo: { name: 'Zak (test)', tgUsername: config.ADMIN_USERNAME, tgId: uid, groupId: ctx.groupId ? Number(ctx.groupId) : config.ADMIN_ID, test: true }, key: 'IC-TEST-ZAK0' };
   return null;
 }
 
 async function recevoirContrat(demo, key, cd, fichiers) {
   if (!demo.groupId) throw new Error('Ton groupe n’est pas encore activé. Contacte Zak.');
   cd.nbFichiers = fichiers.length;
-  const contrat = { id: Date.now(), demarcheurKey: key, demarcheurName: demo.name, data: cd, status: 'envoye', groupId: demo.groupId, msgId: null, source: 'miniapp', createdAt: new Date().toISOString() };
+  const contrat = { id: Date.now(), demarcheurKey: key, demarcheurName: demo.name, data: cd, status: 'envoye', groupId: demo.groupId, msgId: null, source: 'miniapp', test: !!demo.test, createdAt: new Date().toISOString() };
   const envoye = await bot.sendMessage(demo.groupId, msg.recapGroupe(cd), { parse_mode: 'HTML', disable_web_page_preview: true });
   contrat.msgId = envoye.message_id;
   db.contrats.push(contrat);
