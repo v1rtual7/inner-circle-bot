@@ -21,15 +21,18 @@ function welcomeMessage(demarcheurName) {
     '• Qualité &gt; quantité : 1 bon deal vaut mieux que 5 deals morts',
     '',
     '<b>Envoyer un contrat</b>',
-    'Appuie sur <i>Envoyer un contrat</i>, copie le modèle, remplis-le et envoie-le ici.',
+    'Appuie sur <i>Envoyer un contrat</i> : un formulaire s’ouvre, tu le remplis et tu l’envoies en un clic.',
     LINE
   ].join('\n');
 }
 
-function welcomeKeyboard() {
+// boutonApp(mode) renvoie le bouton qui ouvre la mini-app ('c' = contrat, 's' = demande spéciale).
+// Sans mini-app configurée, on garde les anciens modèles à copier.
+function welcomeKeyboard(boutonApp) {
+  const b = (mode, texte, repli) => (boutonApp && boutonApp(mode)) ? Object.assign({ text: texte }, boutonApp(mode)) : { text: texte, callback_data: repli };
   return {
     inline_keyboard: [
-      [{ text: '📤 Envoyer un contrat', callback_data: 'contrat_message' }, { text: '⭐ Demande spéciale', callback_data: 'demande_message' }],
+      [b('c', '📤 Envoyer un contrat', 'contrat_message'), b('s', '⭐ Demande spéciale', 'demande_message')],
       [{ text: '💰 Rémunération', callback_data: 'remuneration' }, { text: '📝 Inscription Celsius', callback_data: 'inscription' }],
       [{ text: '📨 Après l’envoi', callback_data: 'apres_envoi' }, { text: '💡 Aide et astuces', callback_data: 'aide' }]
     ]
@@ -220,6 +223,64 @@ function messagePourProfil() {
   return 'Bonne nouvelle, ton contrat Celsius est validé ✅ Un responsable va te contacter ici sur Telegram : il t’enverra ton lien d’affiliation et toutes les informations pour la suite. C’est lui qui te suivra à partir de maintenant 👍';
 }
 
+// ---------- Mini-app ----------
+function recapGroupe(c) {
+  return [
+    c.isSpecial ? '⭐ <b>Demande spéciale envoyée</b>' : '📤 <b>Contrat envoyé</b>',
+    '',
+    `👤 Profil : <b>${esc(c.telegram)}</b>${c.typeProfil ? ' · ' + esc(c.typeProfil) : ''}`,
+    `🪪 Celsius Partner : ${esc(c.pseudoCelsius)}`,
+    `💶 Conditions : <b>${esc(c.cpa)} € CPA + ${esc(c.revshare)} % RS</b>`,
+    `💰 Ta part : <b>${esc(c.partDemarcheur)} € / FTD</b>`,
+    c.nbFichiers ? `📎 ${c.nbFichiers} fichier(s) joint(s)` : null,
+    '',
+    '<i>Il part en vérification. Je te préviens ici à chaque étape.</i>'
+  ].filter(l => l !== null).join('\n');
+}
+
+// Fiche envoyée à Zak : chaque valeur se copie d'un tap, dans l'ordre du formulaire JamBot.
+function carteZak(c, demo) {
+  const p = partAgence(c);
+  const v = (x) => `<code>${esc(x || '—')}</code>`;
+  const lignes = [
+    c.isSpecial ? '⭐ <b>DEMANDE SPÉCIALE</b> · à mettre dans JamBot' : '📥 <b>NOUVEAU CONTRAT</b> · à mettre dans JamBot',
+    LINE,
+    `De : <b>${esc(demo.name)}</b>${demo.tgUsername ? ' (@' + esc(demo.tgUsername) + ')' : ''} · part ${esc(c.partDemarcheur)} €/FTD`,
+    '',
+    '<b>1 · Le profil</b>',
+    `Pseudo Celsius Partner : ${v(c.pseudoCelsius)}`,
+    `Email Celsius Partner : ${v(c.emailCelsius)}`,
+    `Telegram personnel : ${v(String(c.telegram || '').replace(/^@/, ''))}`,
+    `Réseaux sociaux : ${v(c.reseaux)}`,
+    `Pays et langue : ${v(c.pays)}`,
+    `Type de profil : <b>${esc(c.typeProfil || '—')}</b>`,
+    c.stats ? `Stats : ${v(c.stats)}` : null,
+    '',
+    '<b>2 · Les conditions</b>',
+    `CPA du profil : ${v(c.cpa)} €`,
+    `RevShare du profil : ${v(c.revshare)} %`,
+    `Ta part en CPA : ${p.cpa === null ? v('') : v(fmtN(p.cpa))} €`,
+    `Ta part en RevShare : ${v(fmtN(p.rs))} %`,
+    c.autres ? `Autres conditions : ${v(c.autres)}` : null,
+    p.depasse ? '\n⚠️ <i>Au-delà de 80-40 : ta part est à négocier avec Celsius.</i>' : null,
+    '',
+    '👆 <i>Touche une valeur pour la copier, puis colle-la dans JamBot (agence-ZAC → Envoyer un contrat).</i>',
+    '<i>Ensuite, les boutons ci-dessous préviennent le démarcheur.</i>'
+  ];
+  return lignes.filter(l => l !== null).join('\n');
+}
+const ETAPES = [['recu', '📥 Reçu'], ['verifie', '🔎 Vérifié'], ['valide', '✅ Validé'], ['refuse', '❌ Refusé']];
+const RANG = { envoye: 0, 'en validation': 1, verifie: 2, valide: 3, refuse: 3 };
+const ST_VERS_STATUT = { recu: 'en validation', verifie: 'verifie', valide: 'valide', refuse: 'refuse' };
+function clavierZak(id, statut) {
+  const fait = (st) => statut === ST_VERS_STATUT[st] || (st !== 'refuse' && statut !== 'refuse' && RANG[statut] >= RANG[ST_VERS_STATUT[st]]);
+  const bt = ([st, txt]) => ({ text: (fait(st) ? '✔ ' : '') + txt, callback_data: `st_${id}_${st}` });
+  return { inline_keyboard: [ETAPES.slice(0, 3).map(bt), [bt(ETAPES[3])]] };
+}
+function contratRefuseMessage(pseudo) {
+  return `❌ Contrat de <b>${esc(pseudo)}</b> refusé par Celsius. Contacte Zak si tu veux savoir pourquoi ou retenter avec d’autres conditions.`;
+}
+
 module.exports = {
   esc,
   partAgence,
@@ -236,5 +297,9 @@ module.exports = {
   contratRecuMessage,
   contratVerifieMessage,
   contratValideMessage,
-  messagePourProfil
+  messagePourProfil,
+  recapGroupe,
+  carteZak,
+  clavierZak,
+  contratRefuseMessage
 };
