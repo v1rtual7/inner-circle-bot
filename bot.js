@@ -183,6 +183,19 @@ bot.onText(/\/link\s+(IC-DEM-[A-Z0-9]{8})/i, async (m, match) => {
   bot.sendMessage(m.chat.id, '\u2705 Groupe lie a <b>' + demo.name + '</b> (<code>' + key + '</code>)', { parse_mode: 'HTML' });
 });
 
+// === /menu (commande cachee : absente du menu Telegram) ===
+bot.onText(/^\/menu(@\w+)?$/i, async (m) => {
+  const isAdmin = m.from.id === config.ADMIN_ID;
+  let demo = null;
+  for (const [k, d] of db.demarcheurs) {
+    if (m.chat.type === 'private' ? d.tgId === m.from.id : (d.groupId && d.groupId.toString() === m.chat.id.toString())) { demo = d; break; }
+  }
+  if (!demo && !isAdmin) return;
+  if (m.chat.type !== 'private') { try { await bot.deleteMessage(m.chat.id, m.message_id); } catch (e) {} }
+  const name = demo ? demo.name : (m.from.first_name || 'Zak');
+  bot.sendMessage(m.chat.id, msg.welcomeMessage(name), { parse_mode: 'Markdown', reply_markup: msg.welcomeKeyboard() });
+});
+
 // === Detection contrat ===
 bot.on('message', async (m) => {
   if (m.chat.type === 'private') return;
