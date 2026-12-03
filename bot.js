@@ -2,6 +2,7 @@ const TelegramBot = require('node-telegram-bot-api');
 const config = require('./config');
 const msg = require('./messages');
 const fs = require('fs');
+const { demarrerMiniApp, encoderGroupe } = require('./miniapp');
 
 const bot = new TelegramBot(config.BOT_TOKEN, { polling: true });
 
@@ -23,6 +24,20 @@ function loadDB() {
   } catch (e) {}
 }
 loadDB();
+
+// === Mini-app : adresse publique (Railway) + nom du bot ===
+const APP_URL = (process.env.PUBLIC_URL || (process.env.RAILWAY_PUBLIC_DOMAIN ? 'https://' + process.env.RAILWAY_PUBLIC_DOMAIN : '')).replace(/\/$/, '');
+let BOT_USERNAME = process.env.BOT_USERNAME || '';
+bot.getMe().then(me => { BOT_USERNAME = me.username; console.log('[MINIAPP] bot @' + me.username + (APP_URL ? ' | formulaire : ' + APP_URL : ' | PUBLIC_URL absent : anciens modeles utilises')); }).catch(() => {});
+// Bouton qui ouvre le formulaire. Groupe : lien t.me/bot?startapp (Mini App principale). Prive : bouton web_app.
+function boutonApp(chat) {
+  if (!APP_URL) return null;
+  return (mode) => {
+    if (chat.type === 'private') return { web_app: { url: APP_URL + '/contrat?mode=' + mode } };
+    if (!BOT_USERNAME) return null;
+    return { url: 'https://t.me/' + BOT_USERNAME + '?startapp=' + mode + '_' + encoderGroupe(chat.id) };
+  };
+}
 
 bot.setMyCommands([
   { command: 'start', description: 'Demarrer le bot' },
@@ -112,6 +127,18 @@ bot.on('callback_query', async (query) => {
   const data = query.data;
   const chatId = query.message.chat.id;
 
+  // Boutons Recu / Verifie / Valide / Refuse sous la fiche envoyee a Zak
+  let st;
+  if ((st = data.match(/^st_(\d+)_(recu|verifie|valide|refuse)$/))) {
+    if (query.from.id !== config.ADMIN_ID) { bot.answerCallbackQuery(query.id, { text: 'Réservé à Zak.' }); return; }
+    const contrat = db.contrats.find(c => String(c.id) === st[1]);
+    if (!contrat) { bot.answerCallbackQuery(query.id, { text: 'Contrat introuvable.' }); return; }
+    const ok = await relaiStatut(contrat, st[2]);
+    try { await bot.editMessageReplyMarkup(msg.clavierZak(contrat.id, contrat.status), { chat_id: chatId, message_id: query.message.message_id }); } catch (e) {}
+    bot.answerCallbackQuery(query.id, { text: ok ? 'Démarcheur prévenu ✔' : 'Déjà fait.' });
+    return;
+  }
+
   if (data.startsWith('approve_')) {
     const key = data.replace('approve_', '');
     const pending = db.pending.get(key);
@@ -161,7 +188,7 @@ bot.on('callback_query', async (query) => {
     let demo = null;
     for (const [k, d] of db.demarcheurs) { if (d.groupId && d.groupId.toString() === chatId.toString()) { demo = d; break; } }
     const name = demo ? demo.name : (query.from.first_name || '');
-    await bot.sendMessage(chatId, msg.welcomeMessage(name), { parse_mode: 'HTML', reply_markup: msg.welcomeKeyboard() });
+    await bot.sendMessage(chatId, msg.welcomeMessage(name), { parse_mode: 'HTML', reply_markup: msg.welcomeKeyboard(boutonApp(query.message.chat)) });
     bot.answerCallbackQuery(query.id);
     return;
   }
@@ -188,7 +215,7 @@ bot.onText(/\/link\s+(IC-DEM-[A-Z0-9]{8})/i, async (m, match) => {
   if (!demo) { bot.sendMessage(m.chat.id, '\u274c Cle ' + key + ' non trouvee.'); return; }
   demo.groupId = m.chat.id;
   saveDB();
-  bot.sendMessage(m.chat.id, msg.welcomeMessage(demo.name), { parse_mode: 'HTML', reply_markup: msg.welcomeKeyboard() });
+  bot.sendMessage(m.chat.id, msg.welcomeMessage(demo.name), { parse_mode: 'HTML', reply_markup: msg.welcomeKeyboard(boutonApp(m.chat)) });
   bot.sendMessage(m.chat.id, '\u2705 Groupe lie a <b>' + demo.name + '</b> (<code>' + key + '</code>)', { parse_mode: 'HTML' });
 });
 
@@ -202,7 +229,7 @@ bot.onText(/^\/menu(@\w+)?$/i, async (m) => {
   if (!demo && !isAdmin) return;
   if (m.chat.type !== 'private') { try { await bot.deleteMessage(m.chat.id, m.message_id); } catch (e) {} }
   const name = demo ? demo.name : (m.from.first_name || 'Zak');
-  bot.sendMessage(m.chat.id, msg.welcomeMessage(name), { parse_mode: 'HTML', reply_markup: msg.welcomeKeyboard() });
+  bot.sendMessage(m.chat.id, msg.welcomeMessage(name), { parse_mode: 'HTML', reply_markup: msg.welcomeKeyboard(boutonApp(m.chat)) });
 });
 
 // === Detection contrat ===
@@ -235,12 +262,48 @@ bot.on('message', async (m) => {
     '<i>Tu seras notifie a chaque etape.</i>',
     { reply_to_message_id: m.message_id, parse_mode: 'HTML' });
 
-  if (config.AGENCE_ZAC_ID) {
-    const formatted = msg.formatContractForAgence(cd, demo.tgUsername, '');
-    try { await bot.sendMessage(config.AGENCE_ZAC_ID, '\ud83d\udce5 <b>Nouveau contrat de ' + demo.name + '</b> @' + (demo.tgUsername || '') + '\nCle : <code>' + demoKey + '</code>\n\n' + formatted, { parse_mode: 'HTML' }); }
-    catch (e) { console.error('[AGENCE]', e.message); }
-  }
+  cd.partDemarcheur = isSpecial ? config.CPA_DEMARCHEUR_SPECIAL : config.CPA_DEMARCHEUR_STANDARD;
+  await envoyerAZak(db.contrats[db.contrats.length - 1], demo, []);
 });
+
+// === Mini-app : contrat recu depuis le formulaire ===
+async function envoyerAZak(contrat, demo, fichiers) {
+  try {
+    await bot.sendMessage(config.ADMIN_ID, msg.carteZak(contrat.data, demo), { parse_mode: 'HTML', disable_web_page_preview: true, reply_markup: msg.clavierZak(contrat.id, contrat.status) });
+    for (const f of fichiers || []) {
+      await bot.sendDocument(config.ADMIN_ID, f.buffer, { caption: 'Pièce jointe · ' + contrat.data.telegram }, { filename: f.nom, contentType: f.type || 'application/octet-stream' });
+    }
+  } catch (e) { console.error('[ZAK]', e.message); }
+}
+
+function trouverDemarcheur(ctx) {
+  const uid = ctx.user.id;
+  for (const [k, d] of db.demarcheurs) {
+    if (ctx.groupId && d.groupId && d.groupId.toString() === ctx.groupId && (d.tgId === uid || uid === config.ADMIN_ID)) return { demo: d, key: k };
+  }
+  if (!ctx.groupId) for (const [k, d] of db.demarcheurs) if (d.tgId === uid) return { demo: d, key: k };
+  return null;
+}
+
+async function recevoirContrat(demo, key, cd, fichiers) {
+  if (!demo.groupId) throw new Error('Ton groupe n’est pas encore activé. Contacte Zak.');
+  cd.nbFichiers = fichiers.length;
+  const contrat = { id: Date.now(), demarcheurKey: key, demarcheurName: demo.name, data: cd, status: 'envoye', groupId: demo.groupId, msgId: null, source: 'miniapp', createdAt: new Date().toISOString() };
+  const envoye = await bot.sendMessage(demo.groupId, msg.recapGroupe(cd), { parse_mode: 'HTML', disable_web_page_preview: true });
+  contrat.msgId = envoye.message_id;
+  db.contrats.push(contrat);
+  saveDB();
+  await envoyerAZak(contrat, demo, fichiers);
+}
+
+if (APP_URL || process.env.PORT) {
+  demarrerMiniApp({
+    token: config.BOT_TOKEN,
+    trouver: trouverDemarcheur,
+    recevoir: recevoirContrat,
+    parts: { standard: config.CPA_DEMARCHEUR_STANDARD, speciale: config.CPA_DEMARCHEUR_SPECIAL }
+  });
+}
 
 // === Relai agence-ZAC ===
 // Messages du bot Celsius (avec ou sans accents) :
@@ -258,27 +321,29 @@ bot.on('message', async (m) => {
   else if ((x = n.match(/contrat de\s+(@?[\w.]+)\s+recu/))) { pseudo = x[1]; st = 'recu'; }
   if (!pseudo || !st) return;
   const p = handle(pseudo);
-  const contrat = [...db.contrats].reverse().find(c => c.data && c.data.telegram && (handle(c.data.telegram) === p || handle(c.data.telegram).includes(p)));
+  const correspond = (v) => v && (handle(v) === p || handle(v).includes(p));
+  const contrat = [...db.contrats].reverse().find(c => c.data && (correspond(c.data.telegram) || correspond(c.data.pseudoCelsius)));
   if (!contrat) { console.log('[RELAI] contrat introuvable pour', pseudo); return; }
+  await relaiStatut(contrat, st);
+});
+
+// Previent le demarcheur dans son groupe (en reponse a son contrat). Renvoie false si deja fait.
+const STATUT_APRES = { recu: 'en validation', verifie: 'verifie', valide: 'valide', refuse: 'refuse' };
+async function relaiStatut(contrat, st) {
+  if (contrat.status === STATUT_APRES[st]) return false;
   const demo = db.demarcheurs.get(contrat.demarcheurKey);
-  if (!demo || !demo.groupId) return;
+  if (!demo || !demo.groupId) return false;
   const shown = contrat.data.telegram;
   const opts = { parse_mode: 'HTML' };
   if (contrat.msgId) { opts.reply_to_message_id = contrat.msgId; opts.allow_sending_without_reply = true; }
-
-  if (st === 'recu') {
-    await bot.sendMessage(demo.groupId, msg.contratRecuMessage(shown), opts);
-    contrat.status = 'en validation';
-  } else if (st === 'verifie') {
-    await bot.sendMessage(demo.groupId, msg.contratVerifieMessage(shown), opts);
-    contrat.status = 'verifie';
-  } else if (st === 'valide') {
-    await bot.sendMessage(demo.groupId, msg.contratValideMessage(shown), opts);
-    await bot.sendMessage(demo.groupId, msg.messagePourProfil());
-    contrat.status = 'valide';
-  }
+  if (st === 'recu') await bot.sendMessage(demo.groupId, msg.contratRecuMessage(shown), opts);
+  else if (st === 'verifie') await bot.sendMessage(demo.groupId, msg.contratVerifieMessage(shown), opts);
+  else if (st === 'valide') { await bot.sendMessage(demo.groupId, msg.contratValideMessage(shown), opts); await bot.sendMessage(demo.groupId, msg.messagePourProfil()); }
+  else if (st === 'refuse') await bot.sendMessage(demo.groupId, msg.contratRefuseMessage(shown), opts);
+  contrat.status = STATUT_APRES[st];
   saveDB();
-});
+  return true;
+}
 
 // === Admin ===
 bot.onText(/\/reset/, async (m) => { if (m.from.id !== config.ADMIN_ID) return; db.demarcheurs.clear(); db.pending.clear(); db.contrats = []; saveDB(); bot.sendMessage(m.chat.id, '\ud83d\uddd1 Base videe.'); });
