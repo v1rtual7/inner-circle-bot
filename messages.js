@@ -7,8 +7,8 @@ function welcomeMessage(demarcheurName) {
 function welcomeKeyboard() {
   return {
     inline_keyboard: [
-      [{ text: '\u{1F4E4} ENVOYER UN CONTRAT', url: config.SITE_URL + '#play-Acces' }],
-      [{ text: '\u{1F4CB} Demande sp\u00E9ciale', url: config.SITE_URL + '#play-Acces' }],
+      [{ text: '\u{1F4E4} ENVOYER UN CONTRAT', callback_data: 'contrat_message' }],
+      [{ text: '\u{1F4CB} Demande sp\u00E9ciale', callback_data: 'demande_message' }],
       [{ text: '\u{1F4B0} Ta r\u00E9mun\u00E9ration', callback_data: 'remuneration' }],
       [{ text: '\u{1F4DD} Inscription Celsius', callback_data: 'inscription' }],
       [{ text: '\u{1F4E8} Apr\u00E8s l\u2019envoi', callback_data: 'apres_envoi' }],
