@@ -180,8 +180,28 @@ function demandeSpecialeTemplate() {
   ].join('\n');
 }
 
+// Contrat total envoyé à Celsius : 80 € CPA + 40 % RevShare.
+// "Ta part" = ce qui reste une fois les conditions de l'influenceur retirées.
+const TOTAL_CPA = 80;
+const TOTAL_RS = 40;
+function num(v) {
+  const m = String(v == null ? '' : v).replace(',', '.').match(/\d+(\.\d+)?/);
+  return m ? parseFloat(m[0]) : null;
+}
+function fmtN(n) { return Number.isInteger(n) ? String(n) : n.toFixed(1).replace('.', ','); }
+function partAgence(data) {
+  const cpa = num(data.cpa);
+  const rs = num(data.revshare);
+  return {
+    cpa: cpa === null ? null : Math.max(0, TOTAL_CPA - cpa),
+    rs: Math.max(0, TOTAL_RS - (rs === null ? 0 : rs)),
+    depasse: (cpa !== null && cpa > TOTAL_CPA) || (rs !== null && rs > TOTAL_RS)
+  };
+}
+
 function formatContractForAgence(data, demarcheurPseudo, demarcheurEmail) {
-  return `Influenceur\nTelegram personnel : ${esc(data.telegram)}\nEmail Celsius Partner / Pseudo Celsius Partner : ${esc(data.emailCelsius)}\nRéseaux sociaux (liens) : ${esc(data.reseaux)}\nPays et langue de l’audience : ${esc(data.pays)}\n\nConditions de l’influenceur\nCPA : ${esc(data.cpa)}\nRevShare : ${esc(data.revshare)}\n\nTa part\nCPA : ${data.isSpecial ? '5' : '10'} €\nRevShare : \nTon pseudo Celsius Partner : ${config.CELSIUS_PARTNER_PSEUDO}\nTon email Celsius Partner : ${config.CELSIUS_PARTNER_EMAIL}`;
+  const p = partAgence(data);
+  return `Influenceur\nTelegram personnel : ${esc(data.telegram)}\nEmail Celsius Partner / Pseudo Celsius Partner : ${esc(data.emailCelsius)}\nRéseaux sociaux (liens) : ${esc(data.reseaux)}\nPays et langue de l’audience : ${esc(data.pays)}\n\nConditions de l’influenceur\nCPA : ${esc(data.cpa)}\nRevShare : ${esc(data.revshare)}\n\nTa part\nCPA : ${p.cpa === null ? '' : fmtN(p.cpa) + ' €'}\nRevShare : ${fmtN(p.rs)} %\nTon pseudo Celsius Partner : ${config.CELSIUS_PARTNER_PSEUDO}\nTon email Celsius Partner : ${config.CELSIUS_PARTNER_EMAIL}`;
 }
 
 function contratRecuMessage(pseudo) {
@@ -202,6 +222,7 @@ function messagePourProfil() {
 
 module.exports = {
   esc,
+  partAgence,
   welcomeMessage,
   welcomeKeyboard,
   backKeyboard,
