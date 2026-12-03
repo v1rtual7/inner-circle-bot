@@ -29,7 +29,7 @@ bot.setMyCommands([
   { command: 'key', description: 'Activer ta cle d acces' }
 ]);
 
-// /start
+// === /start ===
 bot.onText(/\/start/, async (m) => {
   if (m.chat.type !== 'private') return;
   let isReg = false;
@@ -37,25 +37,30 @@ bot.onText(/\/start/, async (m) => {
 
   if (isReg) {
     bot.sendMessage(m.chat.id,
-      '*INNER CIRCLE*\n\n' +
-      'Content de te revoir, *' + m.from.first_name + '* !\n\n' +
-      'Ton espace demarcheur est actif.\n' +
-      'Tes commandes et contrats sont dans ton groupe dedie.',
-      { parse_mode: 'Markdown' });
+      '<b>INNER CIRCLE</b>\n' +
+      '\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\n\n' +
+      '\ud83d\udc4b Content de te revoir, <b>' + m.from.first_name + '</b> !\n\n' +
+      '\u2705 Ton espace demarcheur est <b>actif</b>.\n\n' +
+      '\ud83d\udce2 Tes commandes et contrats sont dans\nton <b>groupe dedie</b>.\n\n' +
+      '\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501',
+      { parse_mode: 'HTML' });
   } else {
     bot.sendMessage(m.chat.id,
-      '*INNER CIRCLE*\n\n' +
-      'Bienvenue ' + m.from.first_name + '.\n\n' +
-      'Tu es ici pour devenir apporteur d affaires et toucher des commissions sur chaque deal.\n\n' +
-      'Pour activer ton espace :\n\n' +
-      '/key TA-CLE\n\n' +
-      'Exemple : /key IC-DEM-2B8C4E1F\n\n' +
-      'Pas de cle ? Contacte @' + config.ADMIN_USERNAME,
-      { parse_mode: 'Markdown' });
+      '<b>\ud83c\udf1f INNER CIRCLE</b>\n' +
+      '\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\n\n' +
+      'Bienvenue <b>' + m.from.first_name + '</b>.\n\n' +
+      '\ud83d\udcbc Tu es ici pour devenir <b>apporteur d\'affaires</b>\net toucher des commissions sur chaque deal.\n\n' +
+      '\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\n\n' +
+      '\ud83d\udd11 <b>Pour activer ton espace :</b>\n\n' +
+      '<code>/key TA-CLE</code>\n\n' +
+      '<i>Exemple : /key IC-DEM-2B8C4E1F</i>\n\n' +
+      '\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\n' +
+      '\u2753 Pas de cle ? Contacte @' + config.ADMIN_USERNAME,
+      { parse_mode: 'HTML' });
   }
 });
 
-// /key
+// === /key ===
 bot.onText(/\/key\s+(IC-DEM-[A-Z0-9]{8})/i, async (m, match) => {
   if (m.chat.type !== 'private') return;
   const userId = m.from.id;
@@ -65,39 +70,44 @@ bot.onText(/\/key\s+(IC-DEM-[A-Z0-9]{8})/i, async (m, match) => {
 
   if (db.demarcheurs.has(key)) {
     const ex = db.demarcheurs.get(key);
-    bot.sendMessage(m.chat.id, ex.tgId === userId ? 'Tu es deja enregistre.' : 'Cle deja utilisee.');
+    bot.sendMessage(m.chat.id, ex.tgId === userId ? '\u2705 Tu es deja enregistre avec cette cle.' : '\u274c Cette cle est deja utilisee.');
     return;
   }
-  if (db.pending.has(key)) { bot.sendMessage(m.chat.id, 'Ta demande est en cours de validation.'); return; }
+  if (db.pending.has(key)) { bot.sendMessage(m.chat.id, '\u23f3 Ta demande est deja en cours de validation. Patiente.'); return; }
 
   db.pending.set(key, { name: firstName, tgUsername: username, tgId: userId, key: key, requestedAt: new Date().toISOString() });
   saveDB();
 
   bot.sendMessage(m.chat.id,
-    '*INNER CIRCLE*\n\n' +
-    'Cle recue !\n\n' +
-    'Ta demande d acces a ete envoyee.\n' +
-    'Un responsable va la valider sous peu.\n\n' +
-    'Tu recevras un message ici des que ton espace sera pret.',
-    { parse_mode: 'Markdown' });
+    '<b>\ud83c\udf1f INNER CIRCLE</b>\n' +
+    '\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\n\n' +
+    '\u2705 <b>Cle recue !</b>\n\n' +
+    '\ud83d\udce8 Ta demande d\'acces a ete envoyee.\n' +
+    '\u23f3 Un responsable va la valider sous peu.\n\n' +
+    '\ud83d\udd14 Tu recevras un message ici des que\nton espace sera pret.\n\n' +
+    '\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501',
+    { parse_mode: 'HTML' });
 
+  // Message admin
   bot.sendMessage(config.ADMIN_ID,
-    '*NOUVELLE DEMANDE*\n\n' +
-    'Nom : *' + firstName + '*\n' +
-    'Username : @' + (username || 'aucun') + '\n' +
-    'ID : ' + userId + '\n' +
-    'Cle : ' + key + '\n' +
-    'Date : ' + new Date().toLocaleString('fr-FR', { timeZone: 'Europe/Paris' }) + '\n\n' +
-    '_Cree le groupe avec le demarcheur + le bot, puis clique Valider._',
-    { parse_mode: 'Markdown', reply_markup: { inline_keyboard: [[{ text: 'Valider', callback_data: 'approve_' + key }, { text: 'Refuser', callback_data: 'reject_' + key }]] } });
+    '<b>\ud83d\udce5 NOUVELLE DEMANDE D\'ACCES</b>\n' +
+    '\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\n\n' +
+    '\ud83d\udc64 <b>Nom :</b> ' + firstName + '\n' +
+    '\ud83d\udcf1 <b>Username :</b> @' + (username || 'aucun') + '\n' +
+    '\ud83c\udd94 <b>ID :</b> <code>' + userId + '</code>\n' +
+    '\ud83d\udd11 <b>Cle :</b> <code>' + key + '</code>\n' +
+    '\ud83d\udcc5 <b>Date :</b> ' + new Date().toLocaleString('fr-FR', { timeZone: 'Europe/Paris' }) + '\n\n' +
+    '\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\n\n' +
+    '<i>\u2794 Cree le groupe avec le demarcheur + le bot\n\u2794 Fais /link ' + key + ' dans le groupe\n\u2794 Puis clique Valider</i>',
+    { parse_mode: 'HTML', reply_markup: { inline_keyboard: [[{ text: '\u2705 Valider', callback_data: 'approve_' + key }, { text: '\u274c Refuser', callback_data: 'reject_' + key }]] } });
 });
 
 bot.onText(/^\/key$/, async (m) => {
   if (m.chat.type !== 'private') return;
-  bot.sendMessage(m.chat.id, 'Envoie ta cle apres /key\n\nExemple : /key IC-DEM-2B8C4E1F');
+  bot.sendMessage(m.chat.id, '\ud83d\udd11 Envoie ta cle apres /key\n\n<i>Exemple : /key IC-DEM-2B8C4E1F</i>', { parse_mode: 'HTML' });
 });
 
-// Callbacks
+// === Callbacks ===
 bot.on('callback_query', async (query) => {
   const data = query.data;
   const chatId = query.message.chat.id;
@@ -111,15 +121,20 @@ bot.on('callback_query', async (query) => {
     db.pending.delete(key);
     saveDB();
 
-    bot.editMessageText('*VALIDE* : ' + pending.name + ' (' + key + ')', { chat_id: chatId, message_id: query.message.message_id, parse_mode: 'Markdown' });
+    bot.editMessageText(
+      '\u2705 <b>VALIDE</b>\n\n' +
+      '\ud83d\udc64 ' + pending.name + '\n\ud83d\udd11 ' + key,
+      { chat_id: chatId, message_id: query.message.message_id, parse_mode: 'HTML' });
 
     bot.sendMessage(pending.tgId,
-      '*INNER CIRCLE*\n\n' +
-      'Acces valide !\n\n' +
-      'Ton espace demarcheur est actif.\n' +
-      'Tu as ete ajoute a un groupe dedie ou tu trouveras toutes tes commandes et ou tu pourras envoyer tes contrats.\n\n' +
-      'Rends-toi dans le groupe pour commencer.',
-      { parse_mode: 'Markdown' });
+      '<b>\ud83c\udf1f INNER CIRCLE</b>\n' +
+      '\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\n\n' +
+      '\ud83c\udf89 <b>Acces valide !</b>\n\n' +
+      '\u2705 Ton espace demarcheur est maintenant <b>actif</b>.\n\n' +
+      '\ud83d\udc49 Tu as ete ajoute a un <b>groupe dedie</b> ou tu trouveras toutes tes commandes et ou tu pourras envoyer tes contrats.\n\n' +
+      '\ud83d\ude80 <b>Rends-toi dans le groupe pour commencer !</b>\n\n' +
+      '\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501',
+      { parse_mode: 'HTML' });
     bot.answerCallbackQuery(query.id, { text: 'Valide !' });
     return;
   }
@@ -128,10 +143,15 @@ bot.on('callback_query', async (query) => {
     const key = data.replace('reject_', '');
     const pending = db.pending.get(key);
     if (!pending) { bot.answerCallbackQuery(query.id, { text: 'Introuvable.' }); return; }
-    db.pending.delete(key);
-    saveDB();
-    bot.editMessageText('*REFUSE* : ' + pending.name + ' (' + key + ')', { chat_id: chatId, message_id: query.message.message_id, parse_mode: 'Markdown' });
-    bot.sendMessage(pending.tgId, '*INNER CIRCLE*\n\nTa demande n a pas ete approuvee.\nContacte @' + config.ADMIN_USERNAME + ' pour plus d infos.', { parse_mode: 'Markdown' });
+    db.pending.delete(key); saveDB();
+    bot.editMessageText('\u274c <b>REFUSE</b> \u2014 ' + pending.name + ' (' + key + ')', { chat_id: chatId, message_id: query.message.message_id, parse_mode: 'HTML' });
+    bot.sendMessage(pending.tgId,
+      '<b>\ud83c\udf1f INNER CIRCLE</b>\n' +
+      '\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\n\n' +
+      '\u274c Ta demande d\'acces n\'a pas ete approuvee.\n\n' +
+      '\u2753 Contacte @' + config.ADMIN_USERNAME + ' pour plus d\'infos.\n\n' +
+      '\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501\u2501',
+      { parse_mode: 'HTML' });
     bot.answerCallbackQuery(query.id, { text: 'Refuse.' });
     return;
   }
@@ -151,19 +171,19 @@ bot.on('callback_query', async (query) => {
   bot.answerCallbackQuery(query.id);
 });
 
-// /link dans le groupe
+// === /link ===
 bot.onText(/\/link\s+(IC-DEM-[A-Z0-9]{8})/i, async (m, match) => {
   if (m.chat.type === 'private' || m.from.id !== config.ADMIN_ID) return;
   const key = match[1].toUpperCase();
   const demo = db.demarcheurs.get(key);
-  if (!demo) { bot.sendMessage(m.chat.id, 'Cle ' + key + ' non trouvee.'); return; }
+  if (!demo) { bot.sendMessage(m.chat.id, '\u274c Cle ' + key + ' non trouvee.'); return; }
   demo.groupId = m.chat.id;
   saveDB();
   bot.sendMessage(m.chat.id, msg.welcomeMessage(demo.name), { parse_mode: 'Markdown', reply_markup: msg.welcomeKeyboard() });
-  bot.sendMessage(m.chat.id, 'Groupe lie a ' + demo.name + ' (' + key + ')');
+  bot.sendMessage(m.chat.id, '\u2705 Groupe lie a <b>' + demo.name + '</b> (<code>' + key + '</code>)', { parse_mode: 'HTML' });
 });
 
-// Detection contrat
+// === Detection contrat ===
 bot.on('message', async (m) => {
   if (m.chat.type === 'private') return;
   if (!m.text || m.text.startsWith('/')) return;
@@ -180,20 +200,26 @@ bot.on('message', async (m) => {
   const gv = (p) => { const l = lines.find(x => x.toLowerCase().startsWith(p.toLowerCase())); return l ? l.split(':').slice(1).join(':').trim() : ''; };
   const cd = { telegram: gv('Telegram personnel'), emailCelsius: gv('Email Celsius') || gv('Pseudo Celsius'), reseaux: gv('Reseaux sociaux'), pays: gv('Pays et langue'), cpa: gv('CPA'), revshare: gv('RevShare'), isSpecial: isSpecial };
 
-  if (!cd.telegram) { bot.sendMessage(m.chat.id, 'Il manque le Telegram de l influenceur.', { reply_to_message_id: m.message_id }); return; }
+  if (!cd.telegram) { bot.sendMessage(m.chat.id, '\u26a0\ufe0f Il manque le <b>Telegram</b> de l\'influenceur.', { reply_to_message_id: m.message_id, parse_mode: 'HTML' }); return; }
 
   db.contrats.push({ id: Date.now(), demarcheurKey: demoKey, demarcheurName: demo.name, data: cd, status: 'envoye', groupId: m.chat.id, createdAt: new Date().toISOString() });
   saveDB();
-  bot.sendMessage(m.chat.id, 'Contrat detecte et envoye en validation.\nInfluenceur : ' + cd.telegram + '\nType : ' + (isSpecial ? 'Demande speciale (CPA 5 EUR)' : 'Standard (CPA 10 EUR)'), { reply_to_message_id: m.message_id });
+
+  bot.sendMessage(m.chat.id,
+    '\u2705 <b>Contrat detecte et envoye en validation</b>\n\n' +
+    '\ud83d\udc64 Influenceur : <b>' + cd.telegram + '</b>\n' +
+    '\ud83d\udcb0 Type : <b>' + (isSpecial ? 'Demande speciale (CPA 5\u20ac)' : 'Standard (CPA 10\u20ac)') + '</b>\n\n' +
+    '<i>Tu seras notifie a chaque etape.</i>',
+    { reply_to_message_id: m.message_id, parse_mode: 'HTML' });
 
   if (config.AGENCE_ZAC_ID) {
     const formatted = msg.formatContractForAgence(cd, demo.tgUsername, '');
-    try { await bot.sendMessage(config.AGENCE_ZAC_ID, 'Contrat de ' + demo.name + ' @' + (demo.tgUsername || '') + '\nCle : ' + demoKey + '\n\n' + formatted); }
+    try { await bot.sendMessage(config.AGENCE_ZAC_ID, '\ud83d\udce5 <b>Nouveau contrat de ' + demo.name + '</b> @' + (demo.tgUsername || '') + '\nCle : <code>' + demoKey + '</code>\n\n' + formatted, { parse_mode: 'HTML' }); }
     catch (e) { console.error('[AGENCE]', e.message); }
   }
 });
 
-// Relai agence-ZAC
+// === Relai agence-ZAC ===
 bot.on('message', async (m) => {
   if (!config.AGENCE_ZAC_ID || m.chat.id.toString() !== config.AGENCE_ZAC_ID.toString() || !m.text) return;
   const text = m.text; let pseudo = null, st = null;
@@ -206,21 +232,48 @@ bot.on('message', async (m) => {
   const demo = db.demarcheurs.get(contrat.demarcheurKey);
   if (!demo || !demo.groupId) return;
 
-  if (st === 'recu') { bot.sendMessage(demo.groupId, 'Contrat de ' + pseudo + ' recu : il part en validation.'); contrat.status = 'en validation'; }
-  else if (st === 'verifie') { bot.sendMessage(demo.groupId, 'Contrat de ' + pseudo + ' verifie : envoye a Celsius.'); contrat.status = 'verifie'; }
-  else if (st === 'valide') {
-    bot.sendMessage(demo.groupId, '*CONTRAT VALIDE : ' + pseudo + '*\nCelsius a cree son compte.\n\nPreviens ton profil :', { parse_mode: 'Markdown' });
-    bot.sendMessage(demo.groupId, 'Bonne nouvelle, ton contrat Celsius est valide. Un responsable va te contacter ici sur Telegram.');
+  if (st === 'recu') {
+    bot.sendMessage(demo.groupId, '\u2705 Contrat de <b>' + pseudo + '</b> recu.\n\n<i>Il part en validation. Je te previens a chaque etape.</i>', { parse_mode: 'HTML' });
+    contrat.status = 'en validation';
+  } else if (st === 'verifie') {
+    bot.sendMessage(demo.groupId, '\ud83d\udce4 Contrat de <b>' + pseudo + '</b> verifie.\n\n<i>Envoye a Celsius pour la creation du compte.</i>', { parse_mode: 'HTML' });
+    contrat.status = 'verifie';
+  } else if (st === 'valide') {
+    bot.sendMessage(demo.groupId,
+      '\ud83c\udf89 <b>CONTRAT VALIDE : ' + pseudo + '</b>\n\n' +
+      '\u2705 Celsius a cree son compte et le contrat est enregistre.\n\n' +
+      '\ud83d\udc49 <b>Previens ton profil maintenant :</b>',
+      { parse_mode: 'HTML' });
+    bot.sendMessage(demo.groupId, 'Bonne nouvelle, ton contrat Celsius est valide \u2705 Un responsable va te contacter ici sur Telegram : il t\'enverra ton lien d\'affiliation et toutes les informations pour la suite. C\'est lui qui te suivra a partir de maintenant \ud83d\udc4d');
     contrat.status = 'valide';
   }
   saveDB();
 });
 
-// Admin
-bot.onText(/\/reset/, async (m) => { if (m.from.id !== config.ADMIN_ID) return; db.demarcheurs.clear(); db.pending.clear(); db.contrats = []; saveDB(); bot.sendMessage(m.chat.id, 'Base videe.'); });
-bot.onText(/\/removekey (.+)/, async (m, match) => { if (m.from.id !== config.ADMIN_ID) return; const k = match[1].trim().toUpperCase(); db.demarcheurs.delete(k); db.pending.delete(k); saveDB(); bot.sendMessage(m.chat.id, k + ' supprime.'); });
-bot.onText(/^\/stats$/, async (m) => { if (m.from.id !== config.ADMIN_ID) return; bot.sendMessage(m.chat.id, 'Stats IC\n\nDemarcheurs : ' + db.demarcheurs.size + '\nEn attente : ' + db.pending.size + '\nContrats : ' + db.contrats.length + '\nValides : ' + db.contrats.filter(c => c.status === 'valide').length); });
-bot.onText(/^\/list$/, async (m) => { if (m.from.id !== config.ADMIN_ID) return; let t = 'Demarcheurs :\n'; for (const [k, d] of db.demarcheurs) t += '- ' + d.name + ' @' + (d.tgUsername || '?') + ' ' + k + (d.groupId ? ' [OK]' : ' [!]') + '\n'; if (!db.demarcheurs.size) t += 'Aucun.'; if (db.pending.size) { t += '\nEn attente :\n'; for (const [k, p] of db.pending) t += '- ' + p.name + ' @' + (p.tgUsername || '?') + ' ' + k + '\n'; } bot.sendMessage(m.chat.id, t); });
-bot.onText(/\/broadcast (.+)/, async (m, match) => { if (m.from.id !== config.ADMIN_ID) return; let s = 0; for (const [k, d] of db.demarcheurs) { try { await bot.sendMessage(d.tgId, 'Inner Circle :\n\n' + match[1]); s++; } catch (e) {} } bot.sendMessage(m.chat.id, 'Envoye a ' + s + '.'); });
+// === Admin ===
+bot.onText(/\/reset/, async (m) => { if (m.from.id !== config.ADMIN_ID) return; db.demarcheurs.clear(); db.pending.clear(); db.contrats = []; saveDB(); bot.sendMessage(m.chat.id, '\ud83d\uddd1 Base videe.'); });
+bot.onText(/\/removekey (.+)/, async (m, match) => { if (m.from.id !== config.ADMIN_ID) return; const k = match[1].trim().toUpperCase(); db.demarcheurs.delete(k); db.pending.delete(k); saveDB(); bot.sendMessage(m.chat.id, '\u2705 ' + k + ' supprime.'); });
+bot.onText(/^\/stats$/, async (m) => {
+  if (m.from.id !== config.ADMIN_ID) return;
+  bot.sendMessage(m.chat.id,
+    '\ud83d\udcca <b>Stats Inner Circle</b>\n\n' +
+    '\ud83d\udc65 Demarcheurs : <b>' + db.demarcheurs.size + '</b>\n' +
+    '\u23f3 En attente : <b>' + db.pending.size + '</b>\n' +
+    '\ud83d\udcc4 Contrats : <b>' + db.contrats.length + '</b>\n' +
+    '\u2705 Valides : <b>' + db.contrats.filter(c => c.status === 'valide').length + '</b>',
+    { parse_mode: 'HTML' });
+});
+bot.onText(/^\/list$/, async (m) => {
+  if (m.from.id !== config.ADMIN_ID) return;
+  let t = '\ud83d\udc65 <b>Demarcheurs</b>\n\n';
+  for (const [k, d] of db.demarcheurs) t += (d.groupId ? '\u2705' : '\u26a0\ufe0f') + ' ' + d.name + ' @' + (d.tgUsername || '?') + ' \u2014 <code>' + k + '</code>\n';
+  if (!db.demarcheurs.size) t += '<i>Aucun demarcheur.</i>';
+  if (db.pending.size) {
+    t += '\n\u23f3 <b>En attente</b>\n\n';
+    for (const [k, p] of db.pending) t += '\ud83d\udd34 ' + p.name + ' @' + (p.tgUsername || '?') + ' \u2014 <code>' + k + '</code>\n';
+  }
+  bot.sendMessage(m.chat.id, t, { parse_mode: 'HTML' });
+});
+bot.onText(/\/broadcast (.+)/, async (m, match) => { if (m.from.id !== config.ADMIN_ID) return; let s = 0; for (const [k, d] of db.demarcheurs) { try { await bot.sendMessage(d.tgId, '\ud83d\udce2 <b>Inner Circle</b>\n\n' + match[1], { parse_mode: 'HTML' }); s++; } catch (e) {} } bot.sendMessage(m.chat.id, '\u2705 Envoye a <b>' + s + '</b> demarcheur(s).', { parse_mode: 'HTML' }); });
 
 console.log('Inner Circle Bot OK | ' + db.demarcheurs.size + ' demarcheurs | ' + db.pending.size + ' pending');
