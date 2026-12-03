@@ -140,8 +140,12 @@
       <button type="button" data-v="Autre">Autre</button>
     </div>
     <div id="zone-stats" hidden>
-      <label for="stats">Stats du profil <span class="facult">(FTD / mois, vues, abonnés)</span></label>
-      <textarea id="stats" placeholder="Ex : 30 FTD/mois, 80k abonnés TikTok, 15k vues/story…"></textarea>
+      <label for="anciennes">Ses anciennes conditions <span class="facult">(plateforme, CPA, RevShare)</span></label>
+      <input id="anciennes" placeholder="Ex : Stake, 70 € CPA + 30 %">
+      <label for="stats">Ses statistiques <span class="facult">(FTD, dépôts, période)</span></label>
+      <textarea id="stats" placeholder="Ex : 40 FTD et 6 000 € de dépôts sur octobre"></textarea>
+      <label for="pourquoi">Pourquoi il vaut plus</label>
+      <textarea id="pourquoi" placeholder="Audience, engagement, volume…"></textarea>
     </div>
   </section>
 
@@ -227,7 +231,7 @@
   const requis = () => {
     const base = ['pseudo', 'email', 'telegram', 'reseaux', 'pays'].map(id => $(id).value.trim());
     base.push(type, $('cpa').value.trim(), $('rs').value.trim());
-    if (mode === 's') base.push($('stats').value.trim());
+    if (mode === 's') base.push($('anciennes').value.trim(), $('stats').value.trim(), $('pourquoi').value.trim());
     return base;
   };
 
@@ -296,7 +300,7 @@
         initData, mode,
         pseudoCelsius: $('pseudo').value.trim(), emailCelsius: $('email').value.trim(), telegram: '@' + $('telegram').value.trim(),
         reseaux: $('reseaux').value.trim(), pays: $('pays').value.trim(), typeProfil: type,
-        cpa: $('cpa').value.trim(), revshare: $('rs').value.trim(), autres: $('autres').value.trim(), stats: $('stats').value.trim(),
+        cpa: $('cpa').value.trim(), revshare: $('rs').value.trim(), autres: $('autres').value.trim(), stats: $('stats').value.trim(), anciennes: $('anciennes').value.trim(), pourquoi: $('pourquoi').value.trim(),
         fichiers: pj
       };
       const r = await fetch('/api/contrat', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(corps) });
