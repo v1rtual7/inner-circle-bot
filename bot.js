@@ -157,6 +157,14 @@ bot.on('callback_query', async (query) => {
   }
 
   // Boutons du groupe
+  if (data === 'menu') {
+    let demo = null;
+    for (const [k, d] of db.demarcheurs) { if (d.groupId && d.groupId.toString() === chatId.toString()) { demo = d; break; } }
+    const name = demo ? demo.name : (query.from.first_name || '');
+    await bot.sendMessage(chatId, msg.welcomeMessage(name), { parse_mode: 'HTML', reply_markup: msg.welcomeKeyboard() });
+    bot.answerCallbackQuery(query.id);
+    return;
+  }
   let text = '';
   switch (data) {
     case 'remuneration': text = msg.remunerationMessage(); break;
@@ -167,7 +175,8 @@ bot.on('callback_query', async (query) => {
     case 'demande_message': text = msg.demandeSpecialeTemplate(); break;
     default: text = 'Section inconnue.';
   }
-  try { await bot.sendMessage(query.message.chat.id, text); } catch (e) { await bot.sendMessage(query.message.chat.id, text.replace(/\\/g, '')); }
+  try { await bot.sendMessage(chatId, text, { parse_mode: 'HTML', reply_markup: msg.backKeyboard(), disable_web_page_preview: true }); }
+  catch (e) { console.error('[MENU]', e.message); await bot.sendMessage(chatId, text.replace(/<[^>]+>/g, '').replace(/&gt;/g, '>').replace(/&lt;/g, '<').replace(/&amp;/g, '&'), { reply_markup: msg.backKeyboard() }); }
   bot.answerCallbackQuery(query.id);
 });
 
@@ -179,7 +188,7 @@ bot.onText(/\/link\s+(IC-DEM-[A-Z0-9]{8})/i, async (m, match) => {
   if (!demo) { bot.sendMessage(m.chat.id, '\u274c Cle ' + key + ' non trouvee.'); return; }
   demo.groupId = m.chat.id;
   saveDB();
-  bot.sendMessage(m.chat.id, msg.welcomeMessage(demo.name), { parse_mode: 'Markdown', reply_markup: msg.welcomeKeyboard() });
+  bot.sendMessage(m.chat.id, msg.welcomeMessage(demo.name), { parse_mode: 'HTML', reply_markup: msg.welcomeKeyboard() });
   bot.sendMessage(m.chat.id, '\u2705 Groupe lie a <b>' + demo.name + '</b> (<code>' + key + '</code>)', { parse_mode: 'HTML' });
 });
 
@@ -193,7 +202,7 @@ bot.onText(/^\/menu(@\w+)?$/i, async (m) => {
   if (!demo && !isAdmin) return;
   if (m.chat.type !== 'private') { try { await bot.deleteMessage(m.chat.id, m.message_id); } catch (e) {} }
   const name = demo ? demo.name : (m.from.first_name || 'Zak');
-  bot.sendMessage(m.chat.id, msg.welcomeMessage(name), { parse_mode: 'Markdown', reply_markup: msg.welcomeKeyboard() });
+  bot.sendMessage(m.chat.id, msg.welcomeMessage(name), { parse_mode: 'HTML', reply_markup: msg.welcomeKeyboard() });
 });
 
 // === Detection contrat ===
@@ -210,7 +219,8 @@ bot.on('message', async (m) => {
 
   const isSpecial = text.toUpperCase().includes('DEMANDE SPECIALE');
   const lines = text.split('\n').map(l => l.trim());
-  const gv = (p) => { const l = lines.find(x => x.toLowerCase().startsWith(p.toLowerCase())); return l ? l.split(':').slice(1).join(':').trim() : ''; };
+  const nrm = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const gv = (p) => { const l = lines.find(x => nrm(x).startsWith(nrm(p))); return l ? l.split(':').slice(1).join(':').trim() : ''; };
   const cd = { telegram: gv('Telegram personnel'), emailCelsius: gv('Email Celsius') || gv('Pseudo Celsius'), reseaux: gv('Reseaux sociaux'), pays: gv('Pays et langue'), cpa: gv('CPA'), revshare: gv('RevShare'), isSpecial: isSpecial };
 
   if (!cd.telegram) { bot.sendMessage(m.chat.id, '\u26a0\ufe0f Il manque le <b>Telegram</b> de l\'influenceur.', { reply_to_message_id: m.message_id, parse_mode: 'HTML' }); return; }
