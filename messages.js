@@ -1,71 +1,210 @@
 const config = require('./config');
 
+// Tous les messages sont envoyés en HTML (parse_mode: 'HTML').
+const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const LINE = '━━━━━━━━━━━━━━━━━━━━';
+
 function welcomeMessage(demarcheurName) {
-  return `\u{1F31F} *ESPACE APPORTEUR*\n\nBienvenue ${demarcheurName} dans ton espace d\u00E9marcheur Inner Circle.\n\n*Le principe*\nTu trouves des influenceurs, tu n\u00E9gocies un contrat avec eux, et tu nous l\u2019envoies. On s\u2019occupe du reste : v\u00E9rification, cr\u00E9ation de compte, suivi. Toi, tu touches ta commission.\n\n*Les r\u00E8gles d\u2019or*\n\u2022 V\u00E9rifie toujours que le profil n\u2019est pas d\u00E9j\u00E0 inscrit avant d\u2019envoyer\n\u2022 Contrat total : 70 \u20AC CPA + 40 % RevShare maximum\n\u2022 Au-del\u00E0 de ce seuil \u2192 demande sp\u00E9ciale obligatoire\n\u2022 Qualit\u00E9 > quantit\u00E9 : 1 bon deal vaut mieux que 5 deals morts\n\n*Envoyer un contrat*\nUtilise le bouton ci-dessous ou copie le mod\u00E8le \u00AB Contrat par message \u00BB et envoie-le ici.`;
+  return [
+    '🌟 <b>ESPACE APPORTEUR</b>',
+    LINE,
+    '',
+    `Bienvenue <b>${esc(demarcheurName)}</b> dans ton espace démarcheur Inner Circle.`,
+    '',
+    '<b>Le principe</b>',
+    'Tu trouves des influenceurs, tu négocies un contrat avec eux et tu nous l’envoies. On s’occupe du reste : vérification, création de compte, suivi. Toi, tu touches ta commission.',
+    '',
+    '<b>Les règles d’or</b>',
+    '• Vérifie que le profil n’est pas déjà inscrit avant d’envoyer',
+    '• Contrat total : <b>70 € CPA + 40 % RevShare</b> maximum',
+    '• Au-delà → <b>demande spéciale</b> obligatoire',
+    '• Qualité &gt; quantité : 1 bon deal vaut mieux que 5 deals morts',
+    '',
+    '<b>Envoyer un contrat</b>',
+    'Appuie sur <i>Envoyer un contrat</i>, copie le modèle, remplis-le et envoie-le ici.',
+    LINE
+  ].join('\n');
 }
 
 function welcomeKeyboard() {
   return {
     inline_keyboard: [
-      [{ text: '\u{1F4E4} ENVOYER UN CONTRAT', callback_data: 'contrat_message' }],
-      [{ text: '\u{1F4CB} Demande sp\u00E9ciale', callback_data: 'demande_message' }],
-      [{ text: '\u{1F4B0} Ta r\u00E9mun\u00E9ration', callback_data: 'remuneration' }],
-      [{ text: '\u{1F4DD} Inscription Celsius', callback_data: 'inscription' }],
-      [{ text: '\u{1F4E8} Apr\u00E8s l\u2019envoi', callback_data: 'apres_envoi' }],
-      [{ text: '\u{1F4A1} Aide et astuces', callback_data: 'aide' }],
-      [{ text: '\u{1F4C4} Contrat par message', callback_data: 'contrat_message' }],
-      [{ text: '\u2B50 Demande par message', callback_data: 'demande_message' }]
+      [{ text: '📤 Envoyer un contrat', callback_data: 'contrat_message' }, { text: '⭐ Demande spéciale', callback_data: 'demande_message' }],
+      [{ text: '💰 Rémunération', callback_data: 'remuneration' }, { text: '📝 Inscription Celsius', callback_data: 'inscription' }],
+      [{ text: '📨 Après l’envoi', callback_data: 'apres_envoi' }, { text: '💡 Aide et astuces', callback_data: 'aide' }]
     ]
   };
 }
 
+// Bouton sous chaque section pour revenir au menu
+function backKeyboard() {
+  return { inline_keyboard: [[{ text: '↩️ Menu', callback_data: 'menu' }]] };
+}
+
 function remunerationMessage() {
-  return '\u{1F4B0} *TA REMUNERATION*\n\n*Ton CPA : 10 EUR par FTD eligible.*\n\nPeu importe le deal negocie avec l influenceur, ta part est fixe :\n\n10 EUR par FTD\n\nAu-dela de 70-40 : demande speciale. Si elle est acceptee, ta part est de 5 EUR de CPA par FTD.\n\n*Quand :* entre le 5 et le 10 de chaque mois.\n*Comment :* en crypto.';
+  return [
+    '💰 <b>TA RÉMUNÉRATION</b>',
+    LINE,
+    '',
+    '<b>Ton CPA : 10 € par FTD éligible</b> de l’influenceur.',
+    'Peu importe le deal négocié avec lui, ta part est fixe :',
+    '',
+    '• Influenceur 50 € CPA + 20 % RS → <b>toi 10 € / FTD</b>',
+    '• Influenceur 60 € CPA + 30 % RS → <b>toi 10 € / FTD</b>',
+    '• Influenceur 40 € CPA seul → <b>toi 10 € / FTD</b>',
+    '',
+    'Au-delà de 70-40 : <b>demande spéciale</b>. Si elle est acceptée, ta part est de <b>5 € / FTD</b>, sans RevShare.',
+    '',
+    '🗓 <b>Quand :</b> entre le 5 et le 10 de chaque mois',
+    '💳 <b>Comment :</b> en crypto, à l’adresse que tu enregistres ici :',
+    '',
+    '<pre>Crypto : \nRéseau : \nAdresse : </pre>',
+    '<i>Appuie sur le bloc pour le copier, remplis-le et envoie-le ici.</i>'
+  ].join('\n');
 }
 
 function inscriptionMessage() {
-  return '\u{1F4DD} *INSCRIPTION CELSIUS*\n\nMessage a copier et envoyer a l influenceur pour qu il cree ses comptes :\n\n1. Celsius Casino -> celsius.casino\n2. Celsius Partner -> partner.celsius.casino\n\nUne fois les 2 comptes crees, envoie-moi : ton pseudo et email Celsius Partner.';
+  return [
+    '📝 <b>INSCRIPTION CELSIUS</b>',
+    LINE,
+    '',
+    'Message à copier et envoyer à ton profil :',
+    '',
+    '<pre>Je te mets le guide pour créer et relier tes comptes',
+    '',
+    '1. Crée ton compte Celsius Casino :',
+    'https://celsius.games/TXKLTDJdhd',
+    '',
+    '2. Crée ensuite ton compte Celsius Partner :',
+    'https://celsiuspartner.com',
+    '',
+    'Important : mets exactement la même adresse email sur les deux comptes.',
+    '',
+    '3. Sur Celsius Partner : Paramètres → Attach Projects. Entre l’email de ton compte Celsius Casino, puis clique sur Attach.',
+    '',
+    '4. Quand c’est fait, envoie-moi l’email utilisé et ton pseudo ou identifiant Celsius Partner.</pre>',
+    '',
+    '<i>Appuie sur le bloc pour le copier.</i>'
+  ].join('\n');
 }
 
 function apresEnvoiMessage() {
-  return '\u{1F4E8} *APRES L ENVOI*\n\nUne fois ton contrat envoye :\n\n1. Verification\n2. Validation ou refus\n3. Contact\n4. Prevenir le profil\n\nTu seras notifie ici a chaque etape !';
+  return [
+    '📨 <b>APRÈS L’ENVOI</b>',
+    LINE,
+    '',
+    '<b>1. Vérification</b> — on contrôle le profil et les conditions.',
+    '<b>2. Validation ou refus</b> — Celsius valide le contrat et crée le compte.',
+    '<b>3. Contact</b> — un responsable contacte ton profil sur Telegram avec son lien.',
+    '<b>4. Tu préviens ton profil</b> — avec le message que je t’envoie ici.',
+    '',
+    '🔔 Tu es notifié ici à chaque étape.'
+  ].join('\n');
 }
 
 function aideMessage() {
-  return '\u{1F4A1} *AIDE ET ASTUCES*\n\nComposer le contrat : renseigne toutes les infos demandees.\n\nPresenter Celsius : plateforme crypto-gaming avec programme partenaire.\n\nErreurs a eviter :\n- Envoyer un profil deja inscrit\n- Promettre des revenus garantis\n- Negocier au-dessus du seuil sans demande speciale';
+  return [
+    '💡 <b>AIDE ET ASTUCES</b>',
+    LINE,
+    '',
+    '<b>Composer le contrat</b>',
+    'Remplis toutes les lignes du modèle. Un contrat incomplet est bloqué.',
+    '',
+    '<b>Présenter Celsius</b>',
+    'Casino et paris sportifs crypto, très fiable, paiements rapides. L’influenceur est payé en CPA et/ou RevShare, à vie sur ses joueurs.',
+    '',
+    '<b>Expliquer simplement</b>',
+    '• <b>CPA</b> : montant fixe par nouveau joueur qui dépose 20 € minimum',
+    '• <b>RevShare</b> : % des pertes nettes des joueurs, chaque mois',
+    '',
+    '<b>Erreurs à éviter</b>',
+    '• Envoyer un profil déjà inscrit',
+    '• Promettre des revenus garantis',
+    '• Dépasser 70-40 sans demande spéciale'
+  ].join('\n');
 }
 
 function contratMessageTemplate() {
-  return '\u{1F4C4} *CONTRAT PAR MESSAGE*\n\nCopie et remplis ce modele :\n\nInfluenceur\nTelegram personnel : @\nEmail Celsius Partner / Pseudo Celsius Partner :\nReseaux sociaux (liens) :\nPays et langue de l audience :\n\nConditions\nCPA :\nRevShare :\n\nTa part\nCPA : 10 EUR';
+  return [
+    '📤 <b>ENVOYER UN CONTRAT</b>',
+    LINE,
+    '',
+    'Avant d’envoyer, vérifie que le profil n’est <b>pas déjà inscrit</b> sur Celsius et que le contrat reste sous <b>70 € CPA + 40 % RS</b>.',
+    '',
+    'Copie ce modèle, remplis-le et envoie-le ici :',
+    '',
+    '<pre>Influenceur',
+    'Telegram personnel : @',
+    'Email Celsius Partner / Pseudo Celsius Partner : ',
+    'Réseaux sociaux (liens) : ',
+    'Pays et langue de l’audience : ',
+    '',
+    'Conditions de l’influenceur',
+    'CPA : ',
+    'RevShare : ',
+    '',
+    'Ta part',
+    'CPA : 10 €</pre>',
+    '',
+    '<i>Appuie sur le bloc pour le copier.</i>'
+  ].join('\n');
 }
 
 function demandeSpecialeTemplate() {
-  return '\u2B50 *DEMANDE SPECIALE*\n\nSi l influenceur demande plus de 70 EUR CPA + 40% RevShare, tu dois passer par une demande speciale.\n\nSi acceptee, ta part sera de 5 EUR de CPA par FTD.\n\nCopie et remplis le modele de demande speciale.';
+  return [
+    '⭐ <b>DEMANDE SPÉCIALE</b>',
+    LINE,
+    '',
+    'Si l’influenceur demande <b>plus de 70 € CPA + 40 % RevShare</b> au total, passe par une demande spéciale.',
+    'Si elle est acceptée, ta part est de <b>5 € de CPA par FTD</b>.',
+    '',
+    'Copie ce modèle, remplis-le et envoie-le ici :',
+    '',
+    '<pre>DEMANDE SPECIALE',
+    '',
+    'Influenceur',
+    'Telegram personnel : @',
+    'Email Celsius Partner / Pseudo Celsius Partner : ',
+    'Réseaux sociaux (liens) : ',
+    'Pays et langue de l’audience : ',
+    'Stats (FTD / mois, vues, abonnés) : ',
+    '',
+    'Conditions demandées par l’influenceur',
+    'CPA : ',
+    'RevShare : ',
+    '',
+    'Ta part',
+    'CPA : 5 €</pre>',
+    '',
+    '<i>Appuie sur le bloc pour le copier.</i>'
+  ].join('\n');
 }
 
 function formatContractForAgence(data, demarcheurPseudo, demarcheurEmail) {
-  return `Influenceur\nTelegram personnel : ${data.telegram || ''}\nEmail Celsius Partner / Pseudo Celsius Partner : ${data.emailCelsius || ''}\nReseaux sociaux (liens) : ${data.reseaux || ''}\nPays et langue de l audience : ${data.pays || ''}\n\nConditions de l influenceur\nCPA : ${data.cpa || ''}\nRevShare : ${data.revshare || ''}\n\nTa part\nCPA : ${data.isSpecial ? '5' : '10'} EUR\nTon pseudo Celsius Partner : ${config.CELSIUS_PARTNER_PSEUDO}\nTon email Celsius Partner : ${config.CELSIUS_PARTNER_EMAIL}`;
+  return `Influenceur\nTelegram personnel : ${esc(data.telegram)}\nEmail Celsius Partner / Pseudo Celsius Partner : ${esc(data.emailCelsius)}\nRéseaux sociaux (liens) : ${esc(data.reseaux)}\nPays et langue de l’audience : ${esc(data.pays)}\n\nConditions de l’influenceur\nCPA : ${esc(data.cpa)}\nRevShare : ${esc(data.revshare)}\n\nTa part\nCPA : ${data.isSpecial ? '5' : '10'} €\nRevShare : \nTon pseudo Celsius Partner : ${config.CELSIUS_PARTNER_PSEUDO}\nTon email Celsius Partner : ${config.CELSIUS_PARTNER_EMAIL}`;
 }
 
 function contratRecuMessage(pseudo) {
-  return `Contrat de ${pseudo} recu : il part en validation. Je te previens a chaque etape.`;
+  return `✅ Contrat de <b>${esc(pseudo)}</b> reçu : il part en validation. Je te préviens à chaque étape.`;
 }
 
 function contratVerifieMessage(pseudo) {
-  return `Contrat de ${pseudo} verifie : envoye a Celsius pour la creation du compte.`;
+  return `📤 Contrat de <b>${esc(pseudo)}</b> vérifié : envoyé à Celsius pour la création du compte.`;
 }
 
 function contratValideMessage(pseudo) {
-  return `*CONTRAT VALIDE : ${pseudo}*\nCelsius a cree son compte et le contrat est enregistre.\n\nPreviens ton profil maintenant.`;
+  return `🎉 <b>CONTRAT VALIDÉ : ${esc(pseudo)}</b>\nCelsius a créé son compte et le contrat est enregistré.\n\n👉 Préviens ton profil maintenant : appuie sur le message juste en dessous pour le copier.`;
 }
 
 function messagePourProfil() {
-  return 'Bonne nouvelle, ton contrat Celsius est valide. Un responsable va te contacter ici sur Telegram.';
+  return 'Bonne nouvelle, ton contrat Celsius est validé ✅ Un responsable va te contacter ici sur Telegram : il t’enverra ton lien d’affiliation et toutes les informations pour la suite. C’est lui qui te suivra à partir de maintenant 👍';
 }
 
 module.exports = {
+  esc,
   welcomeMessage,
   welcomeKeyboard,
+  backKeyboard,
   remunerationMessage,
   inscriptionMessage,
   apresEnvoiMessage,
