@@ -106,6 +106,8 @@ function demarrerMiniApp(options) {
           revshare: clip(corps.revshare, 20),
           autres: clip(corps.autres, 600),
           stats: clip(corps.stats, 600),
+          anciennes: clip(corps.anciennes, 400),
+          pourquoi: clip(corps.pourquoi, 600),
           isSpecial: special
         };
         const manque = [];
@@ -117,7 +119,9 @@ function demarrerMiniApp(options) {
         if (!c.typeProfil) manque.push('type de profil');
         if (!c.cpa) manque.push('CPA');
         if (!c.revshare) manque.push('RevShare');
-        if (special && !c.stats) manque.push('stats du profil');
+        if (special && !c.anciennes) manque.push('anciennes conditions');
+        if (special && !c.stats) manque.push('statistiques');
+        if (special && !c.pourquoi) manque.push('pourquoi il vaut plus');
         if (manque.length) return json(res, 400, { ok: false, erreur: 'Il manque : ' + manque.join(', ') });
 
         const n = (v) => { const m = String(v).replace(',', '.').match(/\d+(\.\d+)?/); return m ? parseFloat(m[0]) : 0; };
