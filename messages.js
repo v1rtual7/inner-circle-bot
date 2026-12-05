@@ -11,28 +11,27 @@ function welcomeMessage(demarcheurName) {
     '',
     `Bienvenue <b>${esc(demarcheurName)}</b> dans ton espace démarcheur Inner Circle.`,
     '',
-    '<b>Le principe</b>',
-    'Tu trouves des influenceurs, tu négocies un contrat avec eux et tu nous l’envoies. On s’occupe du reste : vérification, création de compte, suivi. Toi, tu touches ta commission.',
+    '<b>Ton job en 3 étapes</b>',
+    '1️⃣ Tu trouves un influenceur sport ou pronos',
+    '2️⃣ Il accepte un deal → tu appuies sur <i>Envoyer un contrat</i>',
+    '3️⃣ On s’occupe du reste. Toi, tu touches <b>10 € par joueur</b> qu’il ramène',
     '',
-    '<b>Les règles d’or</b>',
-    '• Vérifie que le profil n’est pas déjà inscrit avant d’envoyer',
-    '• Contrat total : <b>70 € CPA + 40 % RevShare</b> maximum',
-    '• Au-delà → <b>demande spéciale</b> obligatoire',
-    '• Qualité &gt; quantité : 1 bon deal vaut mieux que 5 deals morts',
+    '<b>La seule règle de prix</b>',
+    'L’influenceur peut avoir jusqu’à <b>70 € + 40 %</b>. Plus que ça ? Choisis <i>Demande spéciale</i>.',
     '',
-    '<b>Envoyer un contrat</b>',
-    'Appuie sur <i>Envoyer un contrat</i> : un formulaire s’ouvre, tu le remplis et tu l’envoies en un clic.',
+    '💡 Tape <b>/</b> pour voir toutes tes commandes (/formation, /scripts, /gains…).',
     LINE
   ].join('\n');
 }
 
 // boutonApp(mode) renvoie le bouton qui ouvre la mini-app ('c' = contrat, 's' = demande spéciale).
 // Sans mini-app configurée, on garde les anciens modèles à copier.
-function welcomeKeyboard(boutonApp) {
+function welcomeKeyboard(boutonApp, siteUrl) {
   const b = (mode, texte, repli) => (boutonApp && boutonApp(mode)) ? Object.assign({ text: texte }, boutonApp(mode)) : { text: texte, callback_data: repli };
   return {
     inline_keyboard: [
       [b('c', '📤 Envoyer un contrat', 'contrat_message'), b('s', '⭐ Demande spéciale', 'demande_message')],
+      ...(siteUrl ? [[{ text: '🎓 Formation', url: siteUrl + '#formation' }, { text: '🌐 Mon espace', url: siteUrl + '#dashboard' }]] : []),
       [{ text: '💰 Rémunération', callback_data: 'remuneration' }, { text: '📝 Inscription Celsius', callback_data: 'inscription' }],
       [{ text: '📨 Après l’envoi', callback_data: 'apres_envoi' }, { text: '💡 Aide et astuces', callback_data: 'aide' }]
     ]
