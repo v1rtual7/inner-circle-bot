@@ -9,7 +9,7 @@ const PAGES = [
   { cmd: 'formation', menu: 'Ta formation en audio', ancre: 'formation', bouton: '🎓 Ouvrir la formation',
     texte: (n) => `🎓 <b>TA FORMATION</b>\n\n11 petits modules en audio, environ 20 minutes au total.\nTu y apprends : ton rôle, comment tu es payé, comment trouver et convaincre un influenceur.\n\n👉 Fais-la en entier une fois, ${esc(n)}. Tout le reste devient facile.` },
   { cmd: 'scripts', menu: 'Messages prêts à envoyer', ancre: 'scripts', bouton: '💬 Voir les messages prêts',
-    texte: () => `💬 <b>MESSAGES PRÊTS À ENVOYER</b>\n\n30 situations : premier message, relance, « c'est quoi Celsius ? », « combien je gagne ? »…\nTu choisis ta situation, l'IA écrit le message, tu le copies.` },
+    texte: () => `💬 <b>MESSAGES PRÊTS À ENVOYER</b>\n\n25 réponses rapides, dans l'ordre de la conversation : /approche, /cpa, /revshare, /inscription…\nTu cliques « Copier », tu colles.\n\n⭐ Avec Telegram Premium, enregistre-les dans Réponses rapides : tu tapes /cpa et le message part tout seul. Le mode d'emploi est sur la page.` },
   { cmd: 'assistant', menu: 'Assistant IA pour répondre', ancre: 'assistant', bouton: '🤖 Ouvrir l\'assistant',
     texte: () => `🤖 <b>TON ASSISTANT IA</b>\n\nUn influenceur t'a répondu et tu ne sais pas quoi dire ?\nColle son message, l'assistant te donne la réponse à envoyer.` },
   { cmd: 'gains', menu: 'Tes gains et tes paiements', ancre: 'dashboard', bouton: '💰 Voir mes gains',
