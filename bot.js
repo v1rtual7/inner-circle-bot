@@ -190,7 +190,7 @@ bot.on('callback_query', async (query) => {
     let demo = null;
     for (const [k, d] of db.demarcheurs) { if (d.groupId && d.groupId.toString() === chatId.toString()) { demo = d; break; } }
     const name = demo ? demo.name : (query.from.first_name || '');
-    await bot.sendMessage(chatId, msg.welcomeMessage(name), { parse_mode: 'HTML', reply_markup: msg.welcomeKeyboard(boutonApp(query.message.chat)) });
+    await bot.sendMessage(chatId, msg.welcomeMessage(name), { parse_mode: 'HTML', reply_markup: msg.welcomeKeyboard(boutonApp(query.message.chat), config.SITE_URL) });
     bot.answerCallbackQuery(query.id);
     return;
   }
@@ -217,7 +217,7 @@ bot.onText(/\/link\s+(IC-DEM-[A-Z0-9]{8})/i, async (m, match) => {
   if (!demo) { bot.sendMessage(m.chat.id, '\u274c Cle ' + key + ' non trouvee.'); return; }
   demo.groupId = m.chat.id;
   saveDB();
-  bot.sendMessage(m.chat.id, msg.welcomeMessage(demo.name), { parse_mode: 'HTML', reply_markup: msg.welcomeKeyboard(boutonApp(m.chat)) });
+  bot.sendMessage(m.chat.id, msg.welcomeMessage(demo.name), { parse_mode: 'HTML', reply_markup: msg.welcomeKeyboard(boutonApp(m.chat), config.SITE_URL) });
   bot.sendMessage(m.chat.id, '\u2705 Groupe lie a <b>' + demo.name + '</b> (<code>' + key + '</code>)', { parse_mode: 'HTML' });
 });
 
@@ -231,7 +231,7 @@ bot.onText(/^\/menu(@\w+)?$/i, async (m) => {
   if (!demo && !isAdmin) return;
   if (m.chat.type !== 'private') { try { await bot.deleteMessage(m.chat.id, m.message_id); } catch (e) {} }
   const name = demo ? demo.name : (m.from.first_name || 'Zak');
-  bot.sendMessage(m.chat.id, msg.welcomeMessage(name), { parse_mode: 'HTML', reply_markup: msg.welcomeKeyboard(boutonApp(m.chat)) });
+  bot.sendMessage(m.chat.id, msg.welcomeMessage(name), { parse_mode: 'HTML', reply_markup: msg.welcomeKeyboard(boutonApp(m.chat), config.SITE_URL) });
 });
 
 // === Detection contrat ===
@@ -370,7 +370,7 @@ async function relaiStatut(contrat, st) {
   if (contrat.msgId) { opts.reply_to_message_id = contrat.msgId; opts.allow_sending_without_reply = true; }
   if (st === 'recu') await bot.sendMessage(demo.groupId, msg.contratRecuMessage(shown), opts);
   else if (st === 'verifie') await bot.sendMessage(demo.groupId, msg.contratVerifieMessage(shown), opts);
-  else if (st === 'valide') { await bot.sendMessage(demo.groupId, msg.contratValideMessage(shown), opts); await bot.sendMessage(demo.groupId, msg.messagePourProfil()); }
+  else if (st === 'valide') { contrat.valideAt = Date.now(); await bot.sendMessage(demo.groupId, msg.contratValideMessage(shown), opts); await bot.sendMessage(demo.groupId, msg.messagePourProfil()); }
   else if (st === 'refuse') await bot.sendMessage(demo.groupId, msg.contratRefuseMessage(shown), opts);
   contrat.status = STATUT_APRES[st];
   saveDB();
@@ -402,5 +402,8 @@ bot.onText(/^\/list$/, async (m) => {
   bot.sendMessage(m.chat.id, t, { parse_mode: 'HTML' });
 });
 bot.onText(/\/broadcast (.+)/, async (m, match) => { if (m.from.id !== config.ADMIN_ID) return; let s = 0; for (const [k, d] of db.demarcheurs) { try { await bot.sendMessage(d.tgId, '\ud83d\udce2 <b>Inner Circle</b>\n\n' + match[1], { parse_mode: 'HTML' }); s++; } catch (e) {} } bot.sendMessage(m.chat.id, '\u2705 Envoye a <b>' + s + '</b> demarcheur(s).', { parse_mode: 'HTML' }); });
+
+// === Espace demarcheur : commandes /formation, /scripts... + rappels automatiques ===
+require('./espace')({ bot, db, saveDB, config, msg, boutonApp });
 
 console.log('Inner Circle Bot OK | ' + db.demarcheurs.size + ' demarcheurs | ' + db.pending.size + ' pending');
